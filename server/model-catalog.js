@@ -105,17 +105,20 @@ export function parseMagpieLs(output) {
   return { displayByKey, nativeActive }
 }
 
+let lastMagpieLsOutput = ""
+
 async function runMagpieLs() {
   try {
     const { stdout } = await runFile("magpie", ["ls"], {
-      timeout: 3000,
+      timeout: 5000,
       maxBuffer: 65536,
       windowsHide: true,
       env: { ...process.env, NO_COLOR: "1" },
     })
+    lastMagpieLsOutput = stdout
     return stdout
   } catch {
-    return ""
+    return lastMagpieLsOutput
   }
 }
 
@@ -167,6 +170,7 @@ export async function readModelCatalog(cacheDirectory, configured = [], options 
   let entries
   try { entries = await readdir(cacheDirectory, { withFileTypes: true }) }
   catch (error) { if (error.code === "ENOENT") return { version: 1, generatedAt: new Date().toISOString(), providers: [...providers.values()], agents }; throw error }
+  entries.sort((left, right) => left.name.localeCompare(right.name))
   for (const entry of entries) {
     if (!entry.isFile() || !entry.name.endsWith(".json") || entry.name.includes("@")) continue
     const id = basename(entry.name, ".json")
@@ -187,11 +191,40 @@ export async function readModelCatalog(cacheDirectory, configured = [], options 
   return { version: 1, generatedAt: new Date().toISOString(), providers: [...providers.values()], agents }
 }
 
+const CATALOG_PREFIX = "globalThis.systemPromptModelCatalog = "
+
+function semanticCatalogSignature(catalog) {
+  if (!catalog || typeof catalog !== "object" || Array.isArray(catalog)) return JSON.stringify(catalog)
+  const { generatedAt: _ignored, ...rest } = catalog
+  return JSON.stringify(rest)
+}
+
+async function readPublishedCatalogSignature(target) {
+  let file
+  try {
+    file = await open(target, constants.O_RDONLY | (constants.O_NOFOLLOW || 0))
+    const stat = await file.stat()
+    if (!stat.isFile() || stat.size > 8 * 1024 * 1024) return null
+    const source = await file.readFile("utf8")
+    if (!source.startsWith(CATALOG_PREFIX) || !source.endsWith(";\n")) return null
+    const existing = JSON.parse(source.slice(CATALOG_PREFIX.length, -2))
+    return semanticCatalogSignature(existing)
+  } catch {
+    return null
+  } finally {
+    await file?.close()
+  }
+}
+
 export async function publishModelCatalog(catalog, target) {
+  const nextSignature = semanticCatalogSignature(catalog)
+  const previousSignature = await readPublishedCatalogSignature(target)
+  if (previousSignature !== null && previousSignature === nextSignature) return false
   const text = JSON.stringify(catalog).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029")
   const temporary = resolve(target) + "." + process.pid + ".tmp"
   try {
-    await writeFile(temporary, "globalThis.systemPromptModelCatalog = " + text + ";\n", { mode: 0o600 })
+    await writeFile(temporary, CATALOG_PREFIX + text + ";\n", { mode: 0o600 })
     await rename(temporary, target)
+    return true
   } finally { await unlink(temporary).catch(() => {}) }
 }

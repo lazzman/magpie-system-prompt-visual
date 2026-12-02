@@ -1,6 +1,6 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { mkdtemp, writeFile, readFile, mkdir, symlink, rm } from "node:fs/promises"
+import { mkdtemp, writeFile, readFile, mkdir, symlink, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { runInNewContext } from "node:vm"
@@ -121,12 +121,24 @@ test("静态目录脚本转义恶意字符串，原子写入且无配置字段",
       agents: [{ id: "codex", name: "</script>Codex\u2028" }],
     }
     const target = join(root, "page", "model-catalog.js")
-    await publishModelCatalog(catalog, target)
+    assert.equal(await publishModelCatalog(catalog, target), true)
     const source = await readFile(target, "utf8")
     assert.equal(source.includes("</script>"), false)
     const context = { globalThis: {} }
     runInNewContext(source, context)
     assert.deepEqual(JSON.parse(JSON.stringify(context.globalThis.systemPromptModelCatalog)), catalog)
     assert.doesNotMatch(source, /apiKey|system_prompt|override|options/)
+
+    const beforeStat = await stat(target)
+    assert.equal(await publishModelCatalog({ ...catalog, generatedAt: "2026-12-02T00:00:00.000Z" }, target), false)
+    const afterUnchangedStat = await stat(target)
+    assert.equal(afterUnchangedStat.ino, beforeStat.ino)
+    assert.equal(afterUnchangedStat.mtimeMs, beforeStat.mtimeMs)
+
+    const updated = { ...catalog, agents: [...catalog.agents, { id: "cindy", name: "Cindy" }] }
+    assert.equal(await publishModelCatalog(updated, target), true)
+    const updatedContext = { globalThis: {} }
+    runInNewContext(await readFile(target, "utf8"), updatedContext)
+    assert.deepEqual(JSON.parse(JSON.stringify(updatedContext.globalThis.systemPromptModelCatalog)), updated)
   } finally { await rm(root, { recursive: true, force: true }) }
 })
