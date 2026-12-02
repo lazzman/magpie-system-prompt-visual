@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>系统提示词 · System Prompt</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="_magpie/bridge.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a href="#prompt" class="skip-link">跳到提示词编辑器</a>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect class="brand-mark-bg" x="2.5" y="2.5" width="27" height="27" rx="8"/>
+          <path class="brand-mark-fg" d="M11.5 10H8.5v12h3m9-12h3v12h-3M13.5 14h5m-5 4h5"/>
+        </svg>
+        <h1>系统提示词</h1>
+        <span id="previewBadge" class="preview-badge" hidden>本地预览</span>
+      </div>
+      <div class="header-actions">
+        <button id="reload" class="quiet" type="button">重新加载</button>
+        <button id="save" class="primary" type="button" disabled>保存更改 <kbd>⌘S</kbd></button>
+      </div>
+      <div id="saveError" class="save-error" role="alert" hidden>
+        <svg class="alert-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4.5m0 2.6v.4"/></svg>
+        <span id="saveErrorMessage"></span>
+        <button id="saveRetry" type="button">重试保存</button>
+      </div>
+    </header>
+    <div id="connectionError" class="notice error" role="alert" hidden>
+      <svg class="alert-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4.5m0 2.6v.4"/></svg>
+      <span id="connectionMessage"></span>
+      <button id="retry" type="button">重新连接</button>
+    </div>
+    <div class="workspace">
+      <main id="main" aria-busy="true">
+        <div class="page-nav">
+          <div class="page-tabs" role="tablist" aria-label="系统提示词页面">
+            <button id="configTab" class="page-tab" type="button" role="tab" aria-selected="true" aria-controls="visualView">配置<span id="settingsDirtyMark" class="dirty-mark" hidden>未保存</span></button>
+            <button id="previewTab" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="previewView" tabindex="-1">预览</button>
+            <button id="jsonToggle" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="jsonView" tabindex="-1">JSON</button>
+          </div>
+          <div id="navEffective" class="nav-effective" data-state="active" aria-hidden="true">
+            <span class="nav-effective-dot"></span>
+            <span id="navEffectiveLabel">生效中</span>
+          </div>
+        </div>
+        <div class="page-content">
+          <section class="scope-panel" aria-label="配置范围">
+            <div class="scope-controls">
+              <div class="scope-field">
+                <label for="channelSelect">作用渠道</label>
+                <div class="scope-input">
+                  <span class="select-wrap scope-select-wrap">
+                    <select id="channelSelect" disabled><option value="">全局默认 · 全部渠道</option></select>
+                    <button id="channelPickerTrigger" class="select-trigger" type="button" tabindex="-1" aria-hidden="true" disabled>
+                      <span class="select-trigger-label">全局默认</span>
+                      <span class="select-trigger-status" data-tone="muted">全部渠道</span>
+                      <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                    </button>
+                  </span>
+                  <button id="addChannel" class="icon-button" type="button" aria-label="添加渠道" title="添加渠道"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+                </div>
+              </div>
+              <div id="modelField" class="scope-field" hidden>
+                <label for="modelSelect">模型范围</label>
+                <div class="scope-input">
+                  <span class="select-wrap scope-select-wrap">
+                    <select id="modelSelect" aria-describedby="modelCatalogStatus" disabled><option value="">渠道默认 · 全部模型</option></select>
+                    <button id="modelPickerTrigger" class="select-trigger" type="button" tabindex="-1" aria-hidden="true" disabled>
+                      <span class="select-trigger-label">渠道默认</span>
+                      <span class="select-trigger-status" data-tone="muted">全部模型</span>
+                      <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                    </button>
+                  </span>
+                  <button id="refreshModels" class="icon-button" type="button" aria-label="刷新渠道模型" title="刷新渠道模型目录"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 8.2a6 6 0 1 0-.9 6.3M16 3.5v4.8h-4.8"/></svg></button>
+                  <button id="addModel" class="icon-button" type="button" aria-label="添加模型" title="添加模型"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+                </div>
+                <p id="modelCatalogStatus" class="model-catalog-status" role="status" hidden></p>
+              </div>
+            </div>
+            <div id="scopeList" class="scope-shortcuts" role="group" aria-label="已配置范围" hidden></div>
+            <div id="addChannelPanel" class="inline-panel" hidden>
+              <label for="channelId">渠道 ID</label>
+              <input id="channelId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 openai">
+              <div class="inline-actions">
+                <button id="cancelChannel" class="quiet" type="button">取消</button>
+                <button id="confirmChannel" class="accent-soft-btn" type="button">添加渠道</button>
+              </div>
+              <p id="channelError" class="field-error" role="alert"></p>
+            </div>
+            <div id="addModelPanel" class="inline-panel model-panel" hidden>
+              <label for="modelId">模型 ID</label>
+              <div class="model-add-row">
+                <input id="modelId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 gpt-5.2">
+                <button id="confirmModel" class="accent-soft-btn" type="button">添加</button>
+                <button id="cancelModel" class="quiet" type="button">取消</button>
+              </div>
+              <p class="model-note">使用该渠道的完整模型 ID，不含渠道前缀。</p>
+              <p id="modelError" class="field-error" role="alert"></p>
+            </div>
+          </section>
+
+          <section id="visualView" class="spec-sheet" role="tabpanel" aria-labelledby="configTab">
+            <div class="editor-heading">
+              <div class="editor-heading-main">
+                <h2 id="scopeTitle" tabindex="-1">全局默认</h2>
+                <span id="scopeBadge" class="scope-badge">全局</span>
+                <span id="inheritSource" class="inherit-source"></span>
+              </div>
+              <button id="removeScope" class="text-danger" type="button" hidden>移除</button>
+            </div>
+
+            <div id="globalPauseStatus" class="policy-notice" hidden>
+              <svg class="alert-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8.2 7.5v5m3.6-5v5"/></svg>
+              <span role="status">全局已暂停注入，当前规则仍可编辑。</span>
+              <button id="goGlobal" class="quiet" type="button">前往全局</button>
+            </div>
+
+            <p id="removedModelsNotice" class="legacy-notice" role="status" hidden>旧模型前缀筛选已停用，保存后清理；请使用顶部模型范围。</p>
+
+            <div class="workbench">
+              <div class="spec-meta-bar">
+                <div class="policy-bar">
+                  <label for="scopeMode" id="scopeModeLabel">当前范围</label>
+                  <span class="select-wrap select-compact">
+                    <select id="scopeMode" disabled>
+                      <option value="custom">独立配置</option>
+                      <option value="inherit">继承上级</option>
+                      <option value="off">不注入</option>
+                    </select>
+                    <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                  </span>
+                </div>
+                <div class="preset-row">
+                  <label for="promptPreset">工具预设</label>
+                  <span class="select-wrap select-compact">
+                    <select id="promptPreset" aria-describedby="presetHelp" disabled><option value="">选择工具预设…</option></select>
+                    <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                  </span>
+                  <button class="info-button" type="button" aria-label="分为精简身份标识与完整系统提示词原文两组；只填入当前范围草稿，不自动保存" title="分为精简身份标识（可直接注入）与完整系统提示词原文两组；完整源码模板中的变量不自动渲染。只填入当前范围草稿，不改变注入选项，也不自动保存。"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg></button>
+                  <span id="presetHelp" class="sr-only">分为精简身份标识（可直接注入）与完整系统提示词原文两组，不等同于完整运行时。已有内容先确认替换；继承范围只建立独立提示词，其他选项不变。Claude Code 来自社区收录仓库，不代表 Anthropic 官方发布。</span>
+                </div>
+              </div>
+
+              <details id="presetSource" class="preset-source" hidden>
+                <summary>
+                  <span id="presetKind"></span>
+                  <span id="presetVersion"></span>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg>
+                </summary>
+                <div class="source-content">
+                  <p id="presetNote"></p>
+                  <a id="presetLink" data-reference target="_blank" rel="noopener noreferrer">原文来源</a>
+                </div>
+              </details>
+
+              <fieldset id="configFields" disabled>
+                <legend class="sr-only">当前范围的系统提示词配置</legend>
+                <div class="prompt-shell">
+                  <div class="section-heading">
+                    <label for="prompt">系统提示词</label>
+                    <div class="prompt-tools">
+                      <span id="promptCounter" class="subtle">0 字符</span>
+                      <button id="openPromptEditor" class="icon-button expand-button" type="button" aria-label="全屏编辑系统提示词" title="全屏编辑"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3.5H3.5V7m9.5-3.5h3.5V7M3.5 13v3.5H7m9.5-3.5v3.5H13"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="prompt-editor">
+                    <textarea id="prompt" rows="10" spellcheck="false" placeholder="在这里写下希望模型遵循的系统提示词…" aria-label="系统提示词"></textarea>
+                  </div>
+                </div>
+
+                <section class="behavior-section" aria-labelledby="behaviorHeading">
+                  <h3 id="behaviorHeading">注入方式</h3>
+                  <div class="rule-list">
+                    <div class="behavior-row">
+                      <div class="behavior-label-group">
+                        <label for="override">请求已有提示词时仍然注入</label>
+                        <button class="info-button" type="button" aria-label="override 为 true 时拼接提示词，不会删除原提示词" title="对应原版 override。启用后拼接提示词，不会删除原提示词。"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg></button>
+                      </div>
+                      <label class="switch">
+                        <input id="override" type="checkbox" role="switch" aria-label="请求已有提示词时仍然注入">
+                        <span aria-hidden="true"></span>
+                      </label>
+                    </div>
+                    <div class="position-row">
+                      <span id="positionLabel">拼接位置</span>
+                      <div class="segmented" role="group" aria-labelledby="positionLabel">
+                        <button id="append" type="button" aria-pressed="true">追加在后</button>
+                        <button id="prepend" type="button" aria-pressed="false">插入在前</button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <details id="advanced" class="disclosure-card">
+                  <summary>高级筛选<span id="filterCount"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></summary>
+                  <fieldset id="agents" class="agent-filter">
+                    <legend class="sr-only">Agent</legend>
+                    <div class="agent-header">
+                      <div class="agent-heading-group">
+                        <span class="agent-heading" aria-hidden="true">Agent</span>
+                        <span id="agentSourceHint" class="agent-source-hint" role="status"></span>
+                      </div>
+                      <div class="agent-tools">
+                        <button id="refreshAgents" class="icon-button agent-tool-btn" type="button" aria-label="刷新已开启 Agent" title="刷新 Magpie 已开启 Agent"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.8 8.2a6 6 0 1 0-.9 6.3M16 3.5v4.8h-4.8"/></svg></button>
+                        <button id="addAgent" class="icon-button agent-tool-btn" type="button" aria-label="添加 Agent" title="手动添加 Agent ID"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button>
+                      </div>
+                    </div>
+                    <div id="addAgentPanel" class="inline-panel agent-add-panel" hidden>
+                      <label for="agentId">Agent ID</label>
+                      <div class="model-add-row">
+                        <input id="agentId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 claude 或 codex">
+                        <button id="confirmAgent" class="accent-soft-btn" type="button">添加</button>
+                        <button id="cancelAgent" class="quiet" type="button">取消</button>
+                      </div>
+                      <p class="model-note">输入 Magpie 请求中的精确 Agent ID，添加后会勾选到当前范围。</p>
+                      <p id="agentError" class="field-error" role="alert"></p>
+                    </div>
+                    <div class="agent-grid">
+                      <label class="agent-choice"><input id="allAgents" type="checkbox" checked><span>全部 Agent</span></label>
+                      <div id="agentOptions" class="agent-options"></div>
+                    </div>
+                    <p id="agentEmpty" class="agent-empty" hidden>当前未检测到 Magpie 已开启的 Agent，可点 + 手动添加或在 JSON 中配置。</p>
+                  </fieldset>
+                </details>
+              </fieldset>
+            </div>
+
+            <details id="promptReferences" class="prompt-references disclosure-card">
+              <summary>提示词项目参考<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></summary>
+              <div class="disclosure-body">
+                <p class="reference-note">第三方收录，不代表官方发布。<span id="referenceCheckedAt"></span></p>
+                <ul id="referenceList" role="list"></ul>
+              </div>
+            </details>
+          </section>
+
+          <section id="previewView" class="spec-sheet" role="tabpanel" aria-labelledby="previewTab" hidden>
+            <section class="result-section" aria-labelledby="resultHeading">
+              <div class="result-title">
+                <h3 id="resultHeading">生效预览</h3>
+                <span id="effectiveSource" class="scope-badge">全局默认</span>
+              </div>
+              <div id="effectivePrompt" class="effective-prompt">尚未配置提示词</div>
+              <div class="preview-controls">
+                <label for="previewProtocol" class="sr-only">预览协议</label>
+                <span class="select-wrap select-compact">
+                  <select id="previewProtocol">
+                    <option value="responses">Responses</option>
+                    <option value="chat">Chat Completions</option>
+                    <option value="anthropic">Anthropic</option>
+                    <option value="gemini">Gemini</option>
+                  </select>
+                  <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
+                </span>
+                <label class="check-label"><input id="hasExisting" type="checkbox"><span>请求已有提示词</span></label>
+                <button id="showPayload" class="quiet payload-toggle" type="button" aria-expanded="false" aria-controls="payload">查看请求</button>
+              </div>
+              <pre id="payload" hidden></pre>
+              <p id="filterPreview" class="filter-preview" hidden></p>
+            </section>
+          </section>
+
+          <section id="jsonView" class="spec-sheet" role="tabpanel" aria-labelledby="jsonToggle" hidden>
+            <div class="json-heading">
+              <h2>JSON 编辑器</h2>
+              <button id="importFile" class="secondary-btn" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V4.5m0 0L6.8 7.7M10 4.5l3.2 3.2M4 13.5v1.8A1.2 1.2 0 0 0 5.2 16.5h9.6a1.2 1.2 0 0 0 1.2-1.2v-1.8"/></svg>导入文件</button>
+              <input id="fileInput" type="file" accept=".json,application/json" hidden>
+            </div>
+            <label for="jsonEditor" class="sr-only">完整 JSON 配置</label>
+            <textarea id="jsonEditor" rows="20" spellcheck="false"></textarea>
+            <p id="jsonError" class="field-error" role="alert"></p>
+            <div class="json-actions">
+              <button id="applyJson" class="accent-soft-btn" type="button">应用到草稿</button>
+              <button id="copyJson" class="secondary-btn" type="button">复制完整配置</button>
+              <button id="copyScope" class="secondary-btn" type="button">复制当前范围配置</button>
+            </div>
+            <div class="compatibility-note">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg>
+              <p>应用只更新草稿，点击“保存更改”后生效。模型作用范围由顶部渠道／模型选择决定。</p>
+            </div>
+          </section>
+
+          <footer class="editor-footer">
+            <div class="connection-state">
+              <span class="status-dot" id="connectionDot"></span>
+              <span id="connectionStatus">连接中</span>
+            </div>
+            <span id="saveStatus" role="status">正在读取配置</span>
+          </footer>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="confirmDialog" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+    <h2 id="dialogTitle">确认操作</h2>
+    <p id="dialogMessage"></p>
+    <div class="dialog-actions">
+      <button id="dialogCancel" class="secondary-btn" type="button">取消</button>
+      <button id="dialogConfirm" class="danger-solid" type="button">确认</button>
+    </div>
+  </dialog>
+
+  <dialog id="promptDialog" class="prompt-dialog" aria-labelledby="promptDialogTitle">
+    <div class="prompt-dialog-header">
+      <div class="prompt-dialog-heading">
+        <h2 id="promptDialogTitle">系统提示词</h2>
+        <p id="promptDialogScope"></p>
+      </div>
+      <span id="promptDialogCounter" class="counter-pill"></span>
+    </div>
+    <label for="promptFullscreen" class="sr-only">全屏编辑系统提示词</label>
+    <textarea id="promptFullscreen" rows="20" spellcheck="false" autofocus></textarea>
+    <div class="prompt-dialog-footer">
+      <p id="promptDialogStatus" role="status"></p>
+      <button id="closePromptDialog" class="secondary-btn" type="button">返回配置</button>
+      <button id="savePromptDialog" class="primary" type="button" disabled>保存更改</button>
+    </div>
+  </dialog>
+
+  <dialog id="copyDialog" class="copy-dialog" aria-labelledby="copyDialogTitle" aria-describedby="copyDialogHelp">
+    <h2 id="copyDialogTitle">手动复制配置</h2>
+    <p id="copyDialogHelp">自动复制不可用。长按选中文本，或按 ⌘C / Ctrl+C 复制。</p>
+    <textarea id="copyText" rows="16" readonly spellcheck="false" aria-label="待复制的配置文本"></textarea>
+    <div class="dialog-actions">
+      <button id="closeCopyDialog" class="secondary-btn" type="button">关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="referenceDialog" aria-labelledby="referenceTitle" aria-describedby="referenceHelp">
+    <h2 id="referenceTitle">打开参考链接</h2>
+    <label for="referenceUrl" class="sr-only">参考链接</label>
+    <input id="referenceUrl" type="url" readonly spellcheck="false">
+    <p id="referenceHelp" role="status"></p>
+    <div class="dialog-actions">
+      <button id="closeReference" class="secondary-btn" type="button">关闭</button>
+      <button id="copyReference" class="accent-soft-btn" type="button">复制链接</button>
+    </div>
+  </dialog>
+
+  <div id="scopePickerMenu" class="scope-menu" popover="manual" role="listbox" hidden></div>
+  <div id="toast" role="status" popover="manual" hidden></div>
+</body>
+</html>

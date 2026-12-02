@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T02:37:44Z",
+  "title": "Design System: Magpie System Prompt Visual",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-accent": {
+        "role": "primary",
+        "displayName": "Cobalt Accent (Light)",
+        "canonical": "oklch(54.6% 0.215 262.9)",
+        "tonalRamp": ["#010048", "#000082", "#0029b2", "#1754db", "#3b7bff", "#68a5ff", "#9ecdff", "#d8efff"]
+      },
+      "cobalt-hover": {
+        "role": "primary",
+        "displayName": "Cobalt Hover (Light)",
+        "canonical": "oklch(47.0% 0.184 262.7)",
+        "tonalRamp": ["#000040", "#001175", "#0133a2", "#2559ca", "#477ff3", "#72a8ff", "#a5ceff", "#dbefff"]
+      },
+      "cobalt-ink": {
+        "role": "primary",
+        "displayName": "Cobalt Ink (Light)",
+        "canonical": "oklch(48.5% 0.186 263.1)",
+        "tonalRamp": ["#000040", "#001076", "#0332a3", "#2559cb", "#477ff5", "#73a7ff", "#a5cdff", "#dbefff"]
+      },
+      "cobalt-soft": {
+        "role": "primary",
+        "displayName": "Cobalt Soft Fill (Light)",
+        "canonical": "oklch(96.0% 0.019 263.0)",
+        "tonalRamp": ["#0a0d13", "#22272f", "#3d434d", "#5e636e", "#808692", "#a5abb6", "#caced6", "#eceef2"]
+      },
+      "cobalt-accent-dark": {
+        "role": "primary",
+        "displayName": "Cobalt Accent (Dark)",
+        "canonical": "oklch(73.0% 0.140 258.9)",
+        "tonalRamp": ["#000633", "#001f62", "#053d8b", "#2c61b2", "#4f85d9", "#7aacf8", "#abd0ff", "#def0ff"]
+      },
+      "on-accent-light": {
+        "role": "primary",
+        "displayName": "On-Accent White (Light)",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": ["#0d0d0d", "#262626", "#424242", "#636363", "#868686", "#ababab", "#cecece", "#eeeeee"]
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "On-Accent Deep Navy (Dark)",
+        "canonical": "oklch(20.5% 0.040 259.8)",
+        "tonalRamp": ["#070d18", "#1c2738", "#364358", "#56647a", "#78879f", "#9eacc1", "#c4cedf", "#eaeff7"]
+      },
+      "switch-cobalt-dark": {
+        "role": "primary",
+        "displayName": "Switch Track Cobalt (Dark)",
+        "canonical": "oklch(62.3% 0.188 259.8)",
+        "tonalRamp": ["#000041", "#001276", "#0034a3", "#115bcc", "#3a81f5", "#6aa9ff", "#a0cfff", "#d9f0ff"]
+      },
+      "live-emerald": {
+        "role": "semantic",
+        "displayName": "Live Emerald (Light)",
+        "canonical": "oklch(46.5% 0.119 150.3)",
+        "tonalRamp": ["#001500", "#003303", "#00531c", "#21753d", "#4a9a5f", "#78be88", "#abdcb4", "#def6e2"]
+      },
+      "live-emerald-soft": {
+        "role": "semantic",
+        "displayName": "Live Emerald Soft (Light)",
+        "canonical": "oklch(96.2% 0.017 151.1)",
+        "tonalRamp": ["#0a0f0b", "#212923", "#3c453e", "#5d665e", "#7f8981", "#a4aea6", "#c9d0ca", "#ecefed"]
+      },
+      "live-emerald-dark": {
+        "role": "semantic",
+        "displayName": "Live Emerald (Dark)",
+        "canonical": "oklch(80.0% 0.182 151.7)",
+        "tonalRamp": ["#001800", "#003800", "#005900", "#007e23", "#00a349", "#4bc776", "#93e4a8", "#d5fadd"]
+      },
+      "warning-amber": {
+        "role": "semantic",
+        "displayName": "Warning Amber (Light)",
+        "canonical": "oklch(51.3% 0.124 57.4)",
+        "tonalRamp": ["#240000", "#4b0e00", "#702a00", "#964d00", "#bd7131", "#df9964", "#f6c29c", "#ffe9d7"]
+      },
+      "warning-amber-soft": {
+        "role": "semantic",
+        "displayName": "Warning Amber Soft (Light)",
+        "canonical": "oklch(96.2% 0.017 56.2)",
+        "tonalRamp": ["#110c09", "#2c251f", "#4a403a", "#6b615a", "#8f847d", "#b3a9a2", "#d3ccc7", "#f1eeeb"]
+      },
+      "warning-amber-dark": {
+        "role": "semantic",
+        "displayName": "Warning Amber (Dark)",
+        "canonical": "oklch(83.7% 0.164 84.4)",
+        "tonalRamp": ["#210300", "#461700", "#693300", "#8e5600", "#b37a00", "#d5a21e", "#eec97c", "#feedca"]
+      },
+      "danger-carmine": {
+        "role": "semantic",
+        "displayName": "Danger Carmine (Light)",
+        "canonical": "oklch(53.9% 0.194 26.7)",
+        "tonalRamp": ["#320000", "#620000", "#8e0000", "#b8141b", "#e34741", "#ff7a6f", "#ffaea3", "#ffe0da"]
+      },
+      "danger-carmine-hover": {
+        "role": "semantic",
+        "displayName": "Danger Carmine Hover (Light)",
+        "canonical": "oklch(47.2% 0.173 27.0)",
+        "tonalRamp": ["#2f0000", "#5d0000", "#870000", "#b12926", "#db5249", "#fc8175", "#ffb2a7", "#ffe2dc"]
+      },
+      "danger-carmine-soft": {
+        "role": "semantic",
+        "displayName": "Danger Carmine Soft (Light)",
+        "canonical": "oklch(96.2% 0.019 29.5)",
+        "tonalRamp": ["#120b0a", "#2e2322", "#4c3f3c", "#6e5f5d", "#918280", "#b5a7a5", "#d5cbc9", "#f2edec"]
+      },
+      "danger-carmine-dark": {
+        "role": "semantic",
+        "displayName": "Danger Carmine (Dark)",
+        "canonical": "oklch(71.1% 0.166 22.2)",
+        "tonalRamp": ["#2e0000", "#5b0000", "#850013", "#ae2c35", "#d85456", "#fa8280", "#ffb2ae", "#ffe2df"]
+      },
+      "canvas-light": {
+        "role": "neutral",
+        "displayName": "Host Canvas (Light)",
+        "canonical": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": ["#0d0d0d", "#262626", "#424242", "#636363", "#868686", "#ababab", "#cecece", "#eeeeee"]
+      },
+      "surface-well-light": {
+        "role": "neutral",
+        "displayName": "Neutral Surface Well (Light)",
+        "canonical": "oklch(97.8% 0.001 197.1)",
+        "tonalRamp": ["#0d0d0d", "#262627", "#424242", "#626363", "#858686", "#aaabab", "#cdcece", "#eeeeee"]
+      },
+      "surface-soft-light": {
+        "role": "neutral",
+        "displayName": "Soft Hover Fill (Light)",
+        "canonical": "oklch(95.5% 0.001 286.4)",
+        "tonalRamp": ["#0d0d0e", "#262627", "#424243", "#636364", "#868687", "#ababab", "#cdcdce", "#eeeeef"]
+      },
+      "border-hairline-light": {
+        "role": "neutral",
+        "displayName": "Hairline Border (Light)",
+        "canonical": "oklch(91.2% 0.002 247.8)",
+        "tonalRamp": ["#0d0d0e", "#262627", "#424243", "#626364", "#858687", "#aaabac", "#cdcece", "#eeeeef"]
+      },
+      "input-stroke-light": {
+        "role": "neutral",
+        "displayName": "Input Stroke (Light)",
+        "canonical": "oklch(71.1% 0.014 262.4)",
+        "tonalRamp": ["#0b0d11", "#23272d", "#3e434a", "#5f636c", "#82868f", "#a7abb3", "#caced4", "#edeef1"]
+      },
+      "ink-primary-light": {
+        "role": "neutral",
+        "displayName": "Primary Ink (Light)",
+        "canonical": "oklch(20.5% 0.017 268.8)",
+        "tonalRamp": ["#0b0d12", "#23262e", "#3f424c", "#5f636d", "#828691", "#a7abb4", "#cbced5", "#edeef2"]
+      },
+      "ink-secondary-light": {
+        "role": "neutral",
+        "displayName": "Secondary Ink (Light)",
+        "canonical": "oklch(39.5% 0.014 274.6)",
+        "tonalRamp": ["#0c0d11", "#24262d", "#40424a", "#61636b", "#83868f", "#a8aab3", "#cccdd4", "#edeef1"]
+      },
+      "ink-muted-light": {
+        "role": "neutral",
+        "displayName": "Cool-Slate Muted Ink (Light)",
+        "canonical": "oklch(50.1% 0.024 261.7)",
+        "tonalRamp": ["#090d14", "#212731", "#3b4350", "#5c6472", "#7e8795", "#a3abb9", "#c8ced8", "#eceff4"]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Host Canvas (Dark)",
+        "canonical": "oklch(19.5% 0.007 258.4)",
+        "tonalRamp": ["#0c0d0f", "#252729", "#404246", "#616367", "#84868a", "#a8abaf", "#ccced1", "#edeef0"]
+      },
+      "surface-well-dark": {
+        "role": "neutral",
+        "displayName": "Neutral Surface Well (Dark)",
+        "canonical": "oklch(22.6% 0.007 258.4)",
+        "tonalRamp": ["#0c0d0f", "#252729", "#404246", "#616367", "#84868a", "#a9abae", "#ccced0", "#eeeef0"]
+      },
+      "border-hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline Border (Dark)",
+        "canonical": "oklch(28.5% 0.008 264.4)",
+        "tonalRamp": ["#0c0d10", "#25262a", "#404247", "#616368", "#84868b", "#a9abaf", "#ccced1", "#eeeef0"]
+      },
+      "ink-primary-dark": {
+        "role": "neutral",
+        "displayName": "Primary Ink (Dark)",
+        "canonical": "oklch(95.5% 0.006 264.5)",
+        "tonalRamp": ["#0c0d0f", "#252729", "#414246", "#616367", "#84868a", "#a9abae", "#ccced0", "#eeeef0"]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Cool-Slate Muted Ink (Dark)",
+        "canonical": "oklch(68.8% 0.021 263.0)",
+        "tonalRamp": ["#0a0d13", "#222730", "#3d434e", "#5d636f", "#808693", "#a5abb7", "#c9ced7", "#eceef3"]
+      },
+      "toast-obsidian": {
+        "role": "neutral",
+        "displayName": "Toast Obsidian (Light)",
+        "canonical": "oklch(22.2% 0.014 266.9)",
+        "tonalRamp": ["#0b0d11", "#23262d", "#3f424a", "#5f636c", "#82868f", "#a7abb3", "#cbced4", "#edeef1"]
+      },
+      "toast-cloud": {
+        "role": "neutral",
+        "displayName": "Toast Cloud Ink (Light)",
+        "canonical": "oklch(98.2% 0.003 264.5)",
+        "tonalRamp": ["#0d0d0e", "#262628", "#424244", "#626365", "#858688", "#aaabac", "#cdcecf", "#eeeeef"]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Scope Headline",
+        "purpose": "Active scope title (#scopeTitle) above the prompt workbench; steps from 22px on desktop to 20px at <=600px."
+      },
+      "section-title": {
+        "displayName": "Section Title",
+        "purpose": "Secondary tab panel titles in Preview (生效预览) and JSON (JSON 编辑器)."
+      },
+      "app-title": {
+        "displayName": "App Bar Title",
+        "purpose": "Sticky topbar plugin heading (系统提示词); scales to 16px at <=600px and 15.5px at <=380px."
+      },
+      "prompt-body": {
+        "displayName": "Prompt Canvas Prose",
+        "purpose": "Natural-language system prompt authoring inside #prompt (15px / 1.75 inline; 16px / 1.8 in fullscreen dialog and <=600px mobile)."
+      },
+      "body": {
+        "displayName": "Document Body",
+        "purpose": "Root Magpie UI text baseline (14.5px / 1.5), inheriting --magpie-font."
+      },
+      "control": {
+        "displayName": "UI Control",
+        "purpose": "Action buttons, compact selects, segmented page tabs, and disclosure headers."
+      },
+      "label": {
+        "displayName": "Field & Section Label",
+        "purpose": "Form field labels, workbench section labels, grouped settings headings, and status pills."
+      },
+      "mono-label": {
+        "displayName": "Tabular Monospace Label",
+        "purpose": "Character counter pills, keyboard shortcut hints (<kbd>), 7-char preset commit chips, and reference timestamps."
+      },
+      "mono-code": {
+        "displayName": "Monospace Code Block",
+        "purpose": "Full JSON editor (#jsonEditor), wire-protocol payload previews (<pre>), and manual copy fallback text."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-sm-light",
+        "value": "0 1px 2px rgb(15 23 42 / 6%)",
+        "purpose": "Tactile lift on enabled primary buttons, active segmented pills, and inline add drawers in Light mode."
+      },
+      {
+        "name": "shadow-sm-dark",
+        "value": "0 1px 2px rgb(0 0 0 / 28%)",
+        "purpose": "Tactile lift on enabled primary buttons, active segmented pills, and inline add drawers in Dark mode."
+      },
+      {
+        "name": "shadow-md-light",
+        "value": "0 6px 18px rgb(15 23 42 / 10%), 0 1px 3px rgb(15 23 42 / 6%)",
+        "purpose": "Floating top-layer toast (#toast) and focused skip-link elevation in Light mode."
+      },
+      {
+        "name": "shadow-md-dark",
+        "value": "0 8px 22px rgb(0 0 0 / 40%), 0 1px 3px rgb(0 0 0 / 28%)",
+        "purpose": "Floating top-layer toast (#toast) and focused skip-link elevation in Dark mode."
+      },
+      {
+        "name": "shadow-dialog-light",
+        "value": "0 14px 28px rgb(15 23 42 / 16%), 0 2px 6px rgb(15 23 42 / 7%)",
+        "purpose": "Native modal <dialog> elevation over blurred scrim in Light mode."
+      },
+      {
+        "name": "shadow-dialog-dark",
+        "value": "0 16px 32px rgb(0 0 0 / 50%), 0 2px 8px rgb(0 0 0 / 32%)",
+        "purpose": "Native modal <dialog> elevation over blurred scrim in Dark mode."
+      },
+      {
+        "name": "focus-halo",
+        "value": "0 0 0 3px color-mix(in oklab, var(--accent) 18%, transparent)",
+        "purpose": "Soft focus ring on inputs, selects, JSON editor, and docked .prompt-shell:focus-within (16% mix)."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-transition",
+        "value": "140ms ease",
+        "purpose": "Background, border-color, color, and box-shadow transitions on buttons, inputs, selects, and disclosure summaries."
+      },
+      {
+        "name": "button-press",
+        "value": "120ms ease (translateY(1px))",
+        "purpose": "Subtle active press feedback on standard action buttons (omitted on segmented tabs)."
+      },
+      {
+        "name": "switch-thumb",
+        "value": "180ms cubic-bezier(.2, .8, .2, 1)",
+        "purpose": "Horizontal glide of the 16px switch thumb across the 38px track."
+      },
+      {
+        "name": "scope-enter",
+        "value": "190ms cubic-bezier(.16, 1, .3, 1) (translateY(4px), opacity 0.72 -> 1)",
+        "purpose": "Crisp vertical settle when switching Global, Channel, or Model scopes."
+      },
+      {
+        "name": "dialog-transition",
+        "value": "180ms cubic-bezier(.16, 1, .3, 1) via @starting-style + allow-discrete",
+        "purpose": "Smooth entry/exit of native <dialog> surfaces (6px vertical + 0.985 scale) and backdrop blur under prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "catalog-spin",
+        "value": "850ms linear infinite",
+        "purpose": "Continuous rotation on the Refresh Models icon button while loading the local model catalog."
+      }
+    ],
+    "breakpoints": [
+      { "name": "shell-max", "value": "920px" },
+      { "name": "tablet", "value": "850px" },
+      { "name": "compact-nav", "value": "720px" },
+      { "name": "mobile", "value": "600px" },
+      { "name": "narrow", "value": "380px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Sticky topbar commit button in the host cobalt accent with embedded tabular keyboard shortcut chip and flat disabled state.",
+      "html": "<div class=\"ds-btn-row\"><button class=\"ds-btn-primary\" type=\"button\">保存更改 <kbd class=\"ds-kbd\">⌘S</kbd></button><button class=\"ds-btn-primary\" type=\"button\" disabled>保存更改 <kbd class=\"ds-kbd\">⌘S</kbd></button></div>",
+      "css": ".ds-btn-row { display: inline-flex; align-items: center; gap: 10px; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px; border: 1px solid var(--magpie-accent, #2563eb); border-radius: 8px; background: var(--magpie-accent, #2563eb); color: #ffffff; font-size: 13px; font-weight: 600; line-height: 1.2; cursor: pointer; box-shadow: 0 1px 2px rgb(15 23 42 / 6%); transition: background 140ms ease, border-color 140ms ease, transform 120ms ease; } .ds-btn-primary:hover:not(:disabled) { background: color-mix(in oklab, var(--magpie-accent, #2563eb) 86%, #000000); border-color: color-mix(in oklab, var(--magpie-accent, #2563eb) 86%, #000000); } .ds-btn-primary:active:not(:disabled) { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: 2px; } .ds-btn-primary:disabled { cursor: default; background: color-mix(in oklab, var(--magpie-fg, #14171f) 6.5%, var(--magpie-bg, #ffffff)); border-color: var(--magpie-border, #e1e2e3); color: color-mix(in oklab, var(--magpie-fg, #14171f) 48%, var(--magpie-bg, #ffffff)); box-shadow: none; } .ds-kbd { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; padding: 2px 5px; border-radius: 4px; background: rgb(255 255 255 / 18%); color: inherit; margin-left: 2px; line-height: 1.1; } .ds-btn-primary:disabled .ds-kbd { background: color-mix(in oklab, var(--magpie-fg, #14171f) 7%, transparent); }"
+    },
+    {
+      "name": "Secondary / Quiet Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Low-glare bordered secondary and borderless quiet action buttons for reload, import, copy, and cancel actions.",
+      "html": "<div class=\"ds-btn-group\"><button class=\"ds-btn-secondary\" type=\"button\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 13V4.5m0 0L6.8 7.7M10 4.5l3.2 3.2M4 13.5v1.8A1.2 1.2 0 0 0 5.2 16.5h9.6a1.2 1.2 0 0 0 1.2-1.2v-1.8\"/></svg>导入文件</button><button class=\"ds-btn-quiet\" type=\"button\">重新加载</button></div>",
+      "css": ".ds-btn-group { display: inline-flex; align-items: center; gap: 8px; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-btn-secondary, .ds-btn-quiet { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 550; line-height: 1.2; cursor: pointer; color: color-mix(in oklab, var(--magpie-fg, #14171f) 76%, var(--magpie-bg, #ffffff)); transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease; } .ds-btn-secondary { background: var(--magpie-bg, #ffffff); border: 1px solid var(--magpie-border, #e1e2e3); } .ds-btn-quiet { background: transparent; border: 1px solid transparent; } .ds-btn-secondary:hover { background: color-mix(in oklab, var(--magpie-fg, #14171f) 5.5%, var(--magpie-bg, #ffffff)); border-color: color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); color: var(--magpie-fg, #14171f); } .ds-btn-quiet:hover { background: color-mix(in oklab, var(--magpie-fg, #14171f) 5.5%, var(--magpie-bg, #ffffff)); color: var(--magpie-fg, #14171f); } .ds-btn-secondary:active, .ds-btn-quiet:active { transform: translateY(1px); } .ds-btn-secondary:focus-visible, .ds-btn-quiet:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: 2px; } .ds-btn-icon { width: 16px; height: 16px; flex-shrink: 0; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }"
+    },
+    {
+      "name": "Segmented Page Tabs",
+      "kind": "nav",
+      "refersTo": "page-tab-active",
+      "description": "Compact pill-in-tray navigation for Configuration, Preview, and JSON views with an inline amber unsaved-draft badge.",
+      "html": "<div class=\"ds-page-tabs\" role=\"tablist\" aria-label=\"系统提示词页面\"><button class=\"ds-page-tab\" type=\"button\" role=\"tab\" aria-selected=\"true\">配置<span class=\"ds-dirty-mark\">未保存</span></button><button class=\"ds-page-tab\" type=\"button\" role=\"tab\" aria-selected=\"false\">预览</button><button class=\"ds-page-tab\" type=\"button\" role=\"tab\" aria-selected=\"false\">JSON</button></div>",
+      "css": ".ds-page-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 8px; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-page-tab { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 31px; padding: 4px 16px; background: transparent; border: 1px solid transparent; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--magpie-muted, #5c6472); cursor: pointer; transition: color 140ms ease, background 140ms ease; } .ds-page-tab:hover { color: var(--magpie-fg, #14171f); } .ds-page-tab[aria-selected=\"true\"] { background: var(--magpie-bg, #ffffff); border-color: var(--magpie-border, #e1e2e3); color: var(--magpie-fg, #14171f); font-weight: 600; box-shadow: 0 1px 2px rgb(15 23 42 / 6%); } .ds-page-tab:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: -2px; } .ds-dirty-mark { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: color-mix(in oklab, #d97706 11%, var(--magpie-bg, #ffffff)); color: #9a5100; font-size: 11px; font-weight: 600; line-height: 1.3; }"
+    },
+    {
+      "name": "Custom-Chevron Select",
+      "kind": "input",
+      "refersTo": "select-default",
+      "description": "Native select with custom inline SVG chevron and sibling square icon trigger for Channel and Model scope routing.",
+      "html": "<div class=\"ds-scope-input\"><span class=\"ds-select-wrap\"><select class=\"ds-select\" aria-label=\"作用渠道\"><option>全局默认 · 全部渠道</option><option>OpenAI · 独立 · 已配 2 个模型</option></select><svg class=\"ds-select-chevron\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"m4.5 6.25 3.5 3.5 3.5-3.5\"/></svg></span><button class=\"ds-icon-btn\" type=\"button\" aria-label=\"添加渠道\"><svg class=\"ds-plus-icon\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M10 4.5v11M4.5 10h11\"/></svg></button></div>",
+      "css": ".ds-scope-input { display: inline-flex; align-items: center; gap: 6px; width: 320px; max-width: 100%; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-select-wrap { position: relative; display: inline-flex; align-items: center; flex: 1; min-width: 0; } .ds-select { width: 100%; min-height: 38px; padding: 7px 32px 7px 12px; border: 1px solid color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); border-radius: 8px; background: var(--magpie-bg, #ffffff); color: var(--magpie-fg, #14171f); font-size: 13.5px; appearance: none; -webkit-appearance: none; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease; } .ds-select:hover { border-color: color-mix(in oklab, var(--magpie-fg, #14171f) 46%, var(--magpie-bg, #ffffff)); } .ds-select:focus-visible { outline: 2px solid transparent; border-color: var(--magpie-accent, #2563eb); box-shadow: 0 0 0 3px color-mix(in oklab, var(--magpie-accent, #2563eb) 18%, transparent); } .ds-select-chevron { position: absolute; right: 10px; width: 15px; height: 15px; color: var(--magpie-muted, #5c6472); pointer-events: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; } .ds-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 38px; min-width: 38px; min-height: 38px; padding: 0; border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 8px; background: var(--magpie-bg, #ffffff); color: color-mix(in oklab, var(--magpie-fg, #14171f) 76%, var(--magpie-bg, #ffffff)); cursor: pointer; transition: background 140ms ease, border-color 140ms ease, color 140ms ease; } .ds-icon-btn:hover { background: color-mix(in oklab, var(--magpie-fg, #14171f) 5.5%, var(--magpie-bg, #ffffff)); border-color: color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); color: var(--magpie-fg, #14171f); } .ds-icon-btn:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: 2px; } .ds-plus-icon { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; }"
+    },
+    {
+      "name": "Scope Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill-active",
+      "description": "Live subbar status indicator communicating Active (emerald), Inherited (cobalt dot), or Disabled/Paused (amber) scope states.",
+      "html": "<div class=\"ds-pill-row\"><span class=\"ds-status-pill ds-status-active\"><span class=\"ds-status-dot\"></span>规则生效中</span><span class=\"ds-status-pill ds-status-inherited\"><span class=\"ds-status-dot\"></span>继承上级规则</span><span class=\"ds-status-pill ds-status-off\"><span class=\"ds-status-dot\"></span>当前范围不注入</span></div>",
+      "css": ".ds-pill-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-status-pill { display: inline-flex; align-items: center; gap: 7px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--magpie-border, #e1e2e3); background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); font-size: 12px; font-weight: 500; color: var(--magpie-muted, #5c6472); white-space: nowrap; } .ds-status-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--magpie-accent, #2563eb); } .ds-status-active { color: #126b33; border-color: color-mix(in oklab, #126b33 28%, var(--magpie-border, #e1e2e3)); background: color-mix(in oklab, #16a34a 10%, var(--magpie-bg, #ffffff)); } .ds-status-active .ds-status-dot { background: #126b33; } .ds-status-off { color: #9a5100; border-color: color-mix(in oklab, #d97706 32%, var(--magpie-border, #e1e2e3)); background: color-mix(in oklab, #d97706 11%, var(--magpie-bg, #ffffff)); } .ds-status-off .ds-status-dot { background: #9a5100; }"
+    },
+    {
+      "name": "Docked Prompt Workbench Header",
+      "kind": "custom",
+      "refersTo": "workbench-header",
+      "description": "Signature docked workbench uniting Policy and Tool Preset compact selects seamlessly above the System Prompt canvas header, tabular counter, and fullscreen trigger.",
+      "html": "<div class=\"ds-workbench\"><div class=\"ds-meta-bar\"><div class=\"ds-meta-group\"><label class=\"ds-meta-label\">当前范围</label><span class=\"ds-compact-wrap\"><select class=\"ds-compact-select\"><option>独立配置</option><option>继承上级</option><option>不注入</option></select><svg class=\"ds-chevron\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"m4.5 6.25 3.5 3.5 3.5-3.5\"/></svg></span></div><div class=\"ds-meta-group\"><label class=\"ds-meta-label\">工具预设</label><span class=\"ds-compact-wrap\"><select class=\"ds-compact-select\"><option>选择工具预设…</option><option>Codex CLI · 基础指令</option></select><svg class=\"ds-chevron\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"m4.5 6.25 3.5 3.5 3.5-3.5\"/></svg></span></div></div><div class=\"ds-prompt-shell\"><div class=\"ds-prompt-head\"><span class=\"ds-prompt-label\">系统提示词</span><div class=\"ds-prompt-tools\"><span class=\"ds-counter\">128 字符</span><button class=\"ds-expand-btn\" type=\"button\" aria-label=\"全屏编辑\"><svg class=\"ds-expand-icon\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M7 3.5H3.5V7m9.5-3.5h3.5V7M3.5 13v3.5H7m9.5-3.5v3.5H13\"/></svg></button></div></div><textarea class=\"ds-prompt-area\" rows=\"3\" spellcheck=\"false\">请以简洁、直接的中文回答，优先给出可执行的工程方案。</textarea></div></div>",
+      "css": ".ds-workbench { width: 540px; max-width: 100%; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-meta-bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 10px 14px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); border: 1px solid var(--magpie-border, #e1e2e3); border-bottom: 0; border-radius: 10px 10px 0 0; } .ds-meta-group { display: inline-flex; align-items: center; gap: 8px; } .ds-meta-label { font-size: 12.5px; font-weight: 550; color: var(--magpie-muted, #5c6472); white-space: nowrap; } .ds-compact-wrap { position: relative; display: inline-flex; align-items: center; } .ds-compact-select { min-height: 34px; padding: 5px 30px 5px 10px; border: 1px solid color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); border-radius: 6px; background: var(--magpie-bg, #ffffff); color: var(--magpie-fg, #14171f); font-size: 13px; appearance: none; -webkit-appearance: none; cursor: pointer; transition: border-color 140ms ease, box-shadow 140ms ease; } .ds-compact-select:hover { border-color: color-mix(in oklab, var(--magpie-fg, #14171f) 46%, var(--magpie-bg, #ffffff)); } .ds-compact-select:focus-visible { outline: 2px solid transparent; border-color: var(--magpie-accent, #2563eb); box-shadow: 0 0 0 3px color-mix(in oklab, var(--magpie-accent, #2563eb) 18%, transparent); } .ds-chevron { position: absolute; right: 9px; width: 15px; height: 15px; color: var(--magpie-muted, #5c6472); pointer-events: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; } .ds-prompt-shell { border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 0 0 10px 10px; background: var(--magpie-bg, #ffffff); overflow: hidden; transition: border-color 150ms ease, box-shadow 150ms ease; } .ds-prompt-shell:focus-within { border-color: var(--magpie-accent, #2563eb); box-shadow: 0 0 0 3px color-mix(in oklab, var(--magpie-accent, #2563eb) 16%, transparent); } .ds-prompt-head { display: flex; justify-content: space-between; align-items: center; padding: 3px 10px 3px 16px; border-bottom: 1px solid color-mix(in oklab, var(--magpie-fg, #14171f) 6.5%, var(--magpie-bg, #ffffff)); } .ds-prompt-label { font-size: 12.5px; font-weight: 600; color: var(--magpie-muted, #5c6472); } .ds-prompt-tools { display: inline-flex; align-items: center; gap: 6px; } .ds-counter { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 5px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); border: 1px solid color-mix(in oklab, var(--magpie-fg, #14171f) 6.5%, var(--magpie-bg, #ffffff)); color: var(--magpie-muted, #5c6472); } .ds-expand-btn { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--magpie-muted, #5c6472); cursor: pointer; transition: background 140ms ease, color 140ms ease; } .ds-expand-btn:hover { background: color-mix(in oklab, var(--magpie-fg, #14171f) 5.5%, var(--magpie-bg, #ffffff)); color: var(--magpie-fg, #14171f); } .ds-expand-btn:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: 2px; } .ds-expand-icon { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; } .ds-prompt-area { display: block; width: 100%; border: 0; outline: none; padding: 14px 16px; font: inherit; font-size: 15px; line-height: 1.75; color: var(--magpie-fg, #14171f); background: transparent; resize: vertical; }"
+    },
+    {
+      "name": "Switch Toggle",
+      "kind": "input",
+      "refersTo": "switch-track",
+      "description": "Native checkbox role=\"switch\" with 38px pill track, 16px white thumb gliding over 180ms, and visible focus ring.",
+      "html": "<div class=\"ds-switch-row\"><span class=\"ds-switch-text\">请求已有提示词时仍然注入</span><label class=\"ds-switch\"><input class=\"ds-switch-input\" type=\"checkbox\" role=\"switch\" checked aria-label=\"请求已有提示词时仍然注入\"><span class=\"ds-switch-track\" aria-hidden=\"true\"></span></label></div>",
+      "css": ".ds-switch-row { display: inline-flex; align-items: center; gap: 16px; padding: 10px 14px; border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 10px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-switch-text { font-size: 13.5px; font-weight: 500; color: var(--magpie-fg, #14171f); } .ds-switch { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; min-height: 36px; cursor: pointer; } .ds-switch-input { position: absolute; opacity: 0; width: 42px; height: 36px; margin: 0; cursor: pointer; } .ds-switch-track { width: 38px; height: 22px; border-radius: 999px; background: color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); transition: background 180ms ease; } .ds-switch-track::after { content: \"\"; display: block; width: 16px; height: 16px; border-radius: 50%; margin: 3px; background: #ffffff; box-shadow: 0 1px 3px rgb(0 0 0 / 28%); transition: transform 180ms cubic-bezier(.2, .8, .2, 1); } .ds-switch-input:checked + .ds-switch-track { background: var(--magpie-accent, #2563eb); } .ds-switch-input:checked + .ds-switch-track::after { transform: translateX(16px); } .ds-switch-input:focus-visible + .ds-switch-track { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: 3px; }"
+    },
+    {
+      "name": "Disclosure Card",
+      "kind": "card",
+      "refersTo": "disclosure-card",
+      "description": "Framed native <details> disclosure card with cobalt count pill, rotating inline chevron, and 44px selectable Agent tiles.",
+      "html": "<details class=\"ds-disclosure\" open><summary class=\"ds-disclosure-summary\">高级筛选<span class=\"ds-filter-count\">1 个 Agent</span><svg class=\"ds-disclosure-chevron\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"m7 4 6 6-6 6\"/></svg></summary><div class=\"ds-disclosure-body\"><label class=\"ds-agent-tile\"><input class=\"ds-agent-check\" type=\"checkbox\"><span>全部 Agent</span></label><label class=\"ds-agent-tile\"><input class=\"ds-agent-check\" type=\"checkbox\" checked><span>claude-code</span></label></div></details>",
+      "css": ".ds-disclosure { width: 420px; max-width: 100%; border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 10px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); overflow: hidden; font-family: var(--magpie-font, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif); } .ds-disclosure-summary { list-style: none; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; font-weight: 600; color: color-mix(in oklab, var(--magpie-fg, #14171f) 76%, var(--magpie-bg, #ffffff)); padding: 13px 16px; transition: background 140ms ease, color 140ms ease; } .ds-disclosure-summary::-webkit-details-marker { display: none; } .ds-disclosure-summary:hover { background: color-mix(in oklab, var(--magpie-fg, #14171f) 5.5%, var(--magpie-bg, #ffffff)); color: var(--magpie-fg, #14171f); } .ds-disclosure-summary:focus-visible { outline: 2px solid var(--magpie-accent, #2563eb); outline-offset: -2px; } .ds-disclosure[open] > .ds-disclosure-summary { border-bottom: 1px solid var(--magpie-border, #e1e2e3); color: var(--magpie-fg, #14171f); } .ds-filter-count { font-size: 11.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in oklab, var(--magpie-accent, #2563eb) 9%, var(--magpie-bg, #ffffff)); color: color-mix(in oklab, var(--magpie-accent, #2563eb) 82%, #0b1630); } .ds-disclosure-chevron { width: 15px; height: 15px; margin-left: auto; color: var(--magpie-muted, #5c6472); stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; fill: none; transition: transform 170ms ease; } .ds-disclosure[open] > .ds-disclosure-summary .ds-disclosure-chevron { transform: rotate(90deg); } .ds-disclosure-body { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 16px 16px; background: var(--magpie-bg, #ffffff); } .ds-agent-tile { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--magpie-border, #e1e2e3); border-radius: 8px; background: color-mix(in oklab, var(--magpie-fg, #14171f) 2.8%, var(--magpie-bg, #ffffff)); font-size: 13px; color: var(--magpie-fg, #14171f); cursor: pointer; transition: border-color 140ms ease, background 140ms ease; } .ds-agent-tile:hover { border-color: color-mix(in oklab, var(--magpie-muted, #5c6472) 58%, var(--magpie-bg, #ffffff)); } .ds-agent-tile:has(.ds-agent-check:checked) { border-color: color-mix(in oklab, var(--magpie-accent, #2563eb) 34%, var(--magpie-border, #e1e2e3)); background: color-mix(in oklab, var(--magpie-accent, #2563eb) 9%, var(--magpie-bg, #ffffff)); color: color-mix(in oklab, var(--magpie-accent, #2563eb) 82%, #0b1630); font-weight: 550; } .ds-agent-check { width: 16px; height: 16px; margin: 0; accent-color: var(--magpie-accent, #2563eb); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Magpie Native Workbench",
+    "overview": "This design system makes a Magpie plugin configuration page feel indistinguishable from the host desktop application while elevating three-tier prompt administration (`Global -> Channel -> Model`) into a calm, precision workbench. Rather than imposing an alien palette or an editorial stationery aesthetic, every background, ink tone, hairline border, accent fill, and font stack inherits directly from Magpie's live `--magpie-*` CSS custom properties and degrades gracefully to a calibrated cool-neutral and cobalt fallback pair in standalone Light and Dark modes.\n\nThe surface is built strictly for **Operate** mode: operators arrive to inspect which prompt scope is active, compose natural-language instructions without clutter, check four wire-protocol previews, and commit drafts deliberately via `⌘S` / `Ctrl+S` or the sticky primary action. Visual density stays crisp and compact—neutral OKLab-tinted surface wells group controls cleanly without heavy drop shadows, warm cream backgrounds, marketing banners, or decorative dashboard chrome. Under a strict offline Content Security Policy (`img-src 'self'`), the entire visual grammar ships with zero external fonts, zero remote icons, and zero raster dependencies.",
+    "keyCharacteristics": [
+      "Live Magpie host-token inheritance (`--magpie-bg`, `--magpie-fg`, `--magpie-muted`, `--magpie-border`, `--magpie-accent`, `--magpie-font`) with calibrated Light and Dark fallbacks",
+      "Dynamic OKLab surface and hairline derivation (`color-mix(in oklab, ...)`) so neutral wells, soft hover fills, and borders remain harmonized across any host theme",
+      "Single-column `920px` seamless shell uniting sticky topbar, segmented page tabs, shared scope routing card, docked prompt workbench, and grouped injection settings",
+      "Strict offline self-containment using native HTML/CSS controls (`<dialog>`, `<details>`, `popover=\"manual\"`, `role=\"switch\"`) and uniform `1.7px`-stroke inline SVGs",
+      "Full Light/Dark parity, `forced-colors: active` high-contrast fallbacks, `prefers-reduced-motion: reduce` compliance, and `44px` mobile/coarse-pointer touch targets"
+    ],
+    "rules": [
+      {
+        "name": "The Host-Token Inheritance Rule",
+        "body": "Every canvas, ink, muted copy, border, and accent role reads Magpie's `--magpie-*` custom properties first and falls back to calibrated cool-neutral and cobalt hex values; secondary surfaces, hover fills, and hairlines derive live via `color-mix(in oklab, ...)` so host theme switches never break surface cohesion.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Restraint Rule",
+        "body": "The host cobalt accent is reserved for primary commitment actions, active focus rings, selected controls, and the inline brand mark; emerald, amber, and carmine appear exclusively as state signals (live injection, unsaved or paused warning, destructive action or error) and never as decorative chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Natural-Language Prompt Rule",
+        "body": "System prompts are authored as natural-language prose in the host sans-serif face (`15px / 1.75` inline, `16px / 1.8` fullscreen) with soft wrapping and zero line-number gutters; monospace is strictly scoped to tabular counters, commit hashes, keyboard hints, URLs, and raw JSON or payload blocks.",
+        "section": "typography"
+      },
+      {
+        "name": "The Zero-External-Asset Rule",
+        "body": "No remote web fonts, icon fonts, or external images may be loaded under strict offline CSP (`img-src 'self'`); typography relies exclusively on `--magpie-font` and platform system stacks, and every icon is a uniform inline stroke SVG (`1.7px` UI stroke, `1.9px` brand mark).",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Column Continuity Rule",
+        "body": "Configuration, Preview, and JSON views share one centered `920px` column and a single top Scope Control Card; navigation stays flat with no left sidebar tree, and mobile layouts stack controls vertically while preserving full prompt editor width.",
+        "section": "layout"
+      },
+      {
+        "name": "The Tonal-First Depth Rule",
+        "body": "Resting page modules separate through OKLab neutral surface tinting (`--surface`) and `1px` hairline borders (`--line`), not drop shadows; shadows appear only on active segmented pills, primary commit buttons, inline drawers, toasts, and modal dialogs.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do inherit Magpie host tokens (`--magpie-bg`, `--magpie-fg`, `--magpie-muted`, `--magpie-border`, `--magpie-accent`, `--magpie-font`) with cool-neutral and cobalt fallbacks, deriving secondary surfaces and borders via `color-mix(in oklab, ...)`.",
+      "Do keep Configuration, Preview, and JSON inside the single `920px` centered column under one shared Scope Control Card, following **The Single-Column Continuity Rule**.",
+      "Do keep system prompts in the host sans-serif face (`15px / 1.75` inline, `16px / 1.8` fullscreen) with soft line wrapping, reserving monospace strictly for tabular counters, commit hashes, keyboard shortcuts, URLs, and raw JSON/payloads.",
+      "Do rely on native HTML primitives (`<dialog>`, `<details>`, `popover=\"manual\"`, `role=\"switch\"`, `<select>`) paired with uniform `1.7px`-stroke inline SVGs and `44px` touch targets on `≤600px` and coarse-pointer screens.",
+      "Do preserve persistent inline error banners (`#saveError`, `#connectionError`, `#globalPauseStatus`) with explicit recovery actions rather than replacing failures with auto-dismissing toasts.",
+      "Do keep `scroll-padding-block-start` dynamically synced to the combined sticky topbar and tab-bar height (`--sticky-height`) and respect both `prefers-reduced-motion: reduce` and `forced-colors: active`."
+    ],
+    "donts": [
+      "Don't load external web fonts, icon packs, CDN stylesheets, or remote images; every visual asset must remain offline-safe under `img-src 'self'`.",
+      "Don't reintroduce warm-beige stationery tints, retired forest-green brand tokens, heavy editorial framing borders, or drop shadows on resting page containers.",
+      "Don't add promotional hero banners, dashboard KPI widgets, kickers/eyebrows, or code-editor line-number chrome to the natural-language prompt surface.",
+      "Don't introduce a left sidebar tree or split scope selection across multiple competing navigation controls; the top Scope Control Card is the single scope entry point.",
+      "Don't drop mobile inputs, selects, or textareas below `16px` or interactive touch controls below `44px` on narrow or coarse-pointer devices.",
+      "Don't use raw Unicode arrows or emoji as UI icons in place of uniform inline stroke SVGs (only `<kbd>⌘S</kbd>` uses native shortcut notation)."
+    ]
+  }
+}

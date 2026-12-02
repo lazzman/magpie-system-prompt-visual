@@ -1,0 +1,6 @@
+node_modules/
+.artifacts/
+*.tgz
+.sandbox/
+page/model-catalog.js
+page/model-catalog.js.*.tmp

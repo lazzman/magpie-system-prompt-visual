@@ -1,0 +1,32 @@
+{
+  "name": "magpie-system-prompt-visual",
+  "version": "0.1.0",
+  "description": "可视化系统提示词插件，按全局、渠道和具体模型配置",
+  "type": "module",
+  "main": "./model-catalog.plugin.js",
+  "license": "MIT",
+  "files": ["system-prompt.middleware.js", "model-catalog.plugin.js", "server", "src/model-catalog.js", "src/engine.js", "src/middleware.js", "src/legacy.js", "src/presets.js", "src/presets.json", "licenses", "page", "README.md", "THIRD_PARTY_NOTICES.md", "LICENSE"],
+  "keywords": ["magpie", "magpie-plugin", "magpie-middleware", "system-prompt"],
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/dev.mjs",
+    "check": "node --check src/legacy.js && node --check src/engine.js && node --check src/middleware.js && node --check src/presets.js && node --check src/model-catalog.js && node --check server/model-catalog.js && node --check model-catalog.plugin.js && node --check src/app.js && node --check page/app.js",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node scripts/smoke-browser.mjs",
+    "test:moejs": "cd test/moejs && go test -count=1 -v ./...",
+    "prepack": "npm run build && npm run check && npm test"
+  },
+  "magpie": {
+    "middleware": "./system-prompt.middleware.js",
+    "options": { "system_prompt": "", "override": false, "position": "append" },
+    "page": {
+      "title": "System Prompt",
+      "titles": { "zh": "系统提示词", "zh-TW": "系統提示詞" },
+      "file": "page/index.html",
+      "icon": "page/icon.svg"
+    },
+    "permissions": ["providers:list"]
+  },
+  "devDependencies": { "esbuild": "^0.28.1", "playwright": "^1.65.1" }
+}
