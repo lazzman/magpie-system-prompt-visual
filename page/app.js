@@ -163,6 +163,90 @@
     return "";
   }
 
+  // src/config-view.js
+  function configuredChannels(config) {
+    const hasRule = (entry) => isObject(entry) && [...CONFIG_FIELDS, "enabled"].some((field) => own(entry, field));
+    return Object.entries(config.channels || {}).flatMap(([id, entry]) => {
+      const modelCount = Object.values(entry?.modelOverrides || {}).filter(hasRule).length;
+      if (!hasRule(entry) && !modelCount) return [];
+      return [{ id, mode: entry.enabled === false ? "off" : hasRule(entry) ? "custom" : "inherit", modelCount }];
+    });
+  }
+  function fieldSources(config, channel = "", model) {
+    const sources = {};
+    for (const [entry, source] of [[config, "global"], [scopedEntry(config, channel), "channel"], [model === void 0 ? void 0 : scopedEntry(config, channel, model), "model"]]) {
+      for (const field of [...CONFIG_FIELDS, "enabled"]) if (own(entry, field)) sources[field] = source;
+    }
+    if (config.enabled === false) sources.enabled = "global";
+    return sources;
+  }
+  function previewRequest(options, { protocol = "responses", existing = false, model = "\u793A\u4F8B\u6A21\u578B", agent = options.agents?.[0] } = {}) {
+    const body = { model };
+    const original = "[\u793A\u4F8B] \u8BF7\u6C42\u539F\u6709\u7684\u7CFB\u7EDF\u63D0\u793A\u8BCD";
+    if (protocol === "responses" && existing) body.instructions = original;
+    if (protocol === "anthropic" && existing) body.system = original;
+    if (protocol === "chat") body.messages = [...existing ? [{ role: "system", content: original }] : [], { role: "user", content: "\u4F60\u597D" }];
+    if (protocol === "gemini" && existing) body.systemInstruction = { parts: [{ text: original }] };
+    const before = JSON.stringify(body);
+    applyPolicy(body, { protocol, model, agent }, options);
+    const added = before !== JSON.stringify(body);
+    const text = protocol === "responses" ? body.instructions : protocol === "anthropic" ? body.system : protocol === "chat" ? body.messages.find((message) => message.role === "system")?.content : body.systemInstruction?.parts?.map((part) => part.text).join("\n");
+    const reason = options.enabled === false ? "\u5F53\u524D\u89C4\u5219\u5DF2\u6682\u505C" : !options.system_prompt ? "\u5C1A\u672A\u914D\u7F6E\u63D0\u793A\u8BCD" : options.agents?.length && !options.agents.includes(agent) ? "\u5F53\u524D Agent \u4E0D\u5728\u9002\u7528\u8303\u56F4" : existing && !options.override ? "\u8BF7\u6C42\u5DF2\u6709\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF0C\u4E14\u672A\u5F00\u542F\u62FC\u63A5" : "";
+    return { body, added, text: text || "", reason };
+  }
+  function sameValue(first, second) {
+    if (first === second) return true;
+    if (Array.isArray(first) || Array.isArray(second)) return Array.isArray(first) && Array.isArray(second) && first.length === second.length && first.every((value, index) => sameValue(value, second[index]));
+    if (!isObject(first) || !isObject(second)) return false;
+    const keys = Object.keys(first);
+    return keys.length === Object.keys(second).length && keys.every((key) => own(second, key) && sameValue(first[key], second[key]));
+  }
+  function localEntry(config, channel = "", model) {
+    const entry = channel ? scopedEntry(config, channel, model) : config;
+    if (!isObject(entry)) return void 0;
+    const children = !channel ? "channels" : model === void 0 ? "modelOverrides" : null;
+    return Object.fromEntries(Object.entries(entry).filter(([key]) => key !== children));
+  }
+  function scopeChanges(saved, draft) {
+    const changes = [];
+    function compare(channel = "", model) {
+      const before = localEntry(saved, channel, model);
+      const after = localEntry(draft, channel, model);
+      if (sameValue(before, after)) return;
+      if (channel && model === void 0 && !Object.keys(before || {}).length && !Object.keys(after || {}).length) {
+        if (Object.keys(scopedEntry(saved, channel)?.modelOverrides || {}).length || Object.keys(scopedEntry(draft, channel)?.modelOverrides || {}).length) return;
+      }
+      changes.push({ channel, model, before, after, kind: before === void 0 ? "\u65B0\u589E" : after === void 0 ? "\u79FB\u9664" : "\u4FEE\u6539" });
+    }
+    compare();
+    for (const channel of /* @__PURE__ */ new Set([...Object.keys(saved.channels || {}), ...Object.keys(draft.channels || {})])) {
+      compare(channel);
+      for (const model of /* @__PURE__ */ new Set([...Object.keys(scopedEntry(saved, channel)?.modelOverrides || {}), ...Object.keys(scopedEntry(draft, channel)?.modelOverrides || {})])) compare(channel, model);
+    }
+    if (!changes.length && !sameValue(saved, draft)) changes.push({ channel: "", before: saved, after: draft, kind: "\u7ED3\u6784\u8C03\u6574", structure: true });
+    return changes;
+  }
+  function restoreScope(draft, saved, change) {
+    if (change.structure) return structuredClone(saved);
+    const result = structuredClone(draft);
+    const { channel, model } = change;
+    const previous = localEntry(saved, channel, model);
+    if (!channel) return { ...structuredClone(previous), ...own(result, "channels") ? { channels: result.channels } : {} };
+    if (model !== void 0) {
+      if (previous !== void 0) setEntry(result, channel, model, structuredClone(previous));
+      else if (scopedEntry(result, channel)?.modelOverrides) delete result.channels[channel].modelOverrides[model];
+    } else {
+      const models = scopedEntry(result, channel)?.modelOverrides;
+      if (previous !== void 0 || models) setEntry(result, channel, void 0, structuredClone(previous || {}));
+      else if (result.channels) delete result.channels[channel];
+    }
+    const entry = scopedEntry(result, channel);
+    if (entry?.modelOverrides && !Object.keys(entry.modelOverrides).length && !own(scopedEntry(saved, channel), "modelOverrides")) delete entry.modelOverrides;
+    if (entry && !Object.keys(entry).length && !scopedEntry(saved, channel)) delete result.channels[channel];
+    if (result.channels && !Object.keys(result.channels).length && !own(saved, "channels")) delete result.channels;
+    return result;
+  }
+
   // src/presets.json
   var presets_default = [
     {
@@ -1362,7 +1446,6 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   var clone = (value) => JSON.parse(JSON.stringify(value));
   var encode = (value) => JSON.stringify(value);
   var state = { draft: {}, saved: {}, providers: [], channel: "", model: void 0, loaded: false, loading: false, saving: false, jsonOpen: false, lastWrite: 0, jsonBaseline: "", saveError: "", view: "config", removedModelFilters: false };
-  var labels = { global: "\u5168\u5C40\u9ED8\u8BA4", channel: "\u6E20\u9053\u914D\u7F6E", model: "\u6A21\u578B\u914D\u7F6E" };
   var toastTimer;
   var previewTimer;
   var modelCatalog = /* @__PURE__ */ new Map();
@@ -1376,6 +1459,8 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   var activeScopeIndex = -1;
   var pickerSearch = "";
   var pickerSearchTimer;
+  var promptOriginScope = "global";
+  var configuredChannelsSignature = "";
   async function loadModelCatalog(force = false) {
     if (catalogRead) return catalogRead;
     if (catalogLoaded && !force) return;
@@ -1430,7 +1515,7 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     return resolvePolicy(state.draft, state.channel, state.model);
   }
   function dirty() {
-    return encode(state.draft) !== encode(state.saved);
+    return !sameValue(state.draft, state.saved);
   }
   function rawJsonDirty() {
     return state.jsonOpen && byId("jsonEditor").value !== state.jsonBaseline;
@@ -1499,9 +1584,17 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     const saveDisabled = !state.loaded || state.loading || state.saving || !modified;
     byId("settingsDirtyMark").hidden = !modified;
     byId("save").disabled = saveDisabled;
-    byId("save").firstChild.textContent = state.saving ? "\u4FDD\u5B58\u4E2D\u2026 " : "\u4FDD\u5B58\u66F4\u6539 ";
+    const pending = scopeChanges(state.saved, state.draft);
+    const scopeCount = pending.length;
+    const saveLabel = "\u4FDD\u5B58\u5168\u90E8\u66F4\u6539" + (scopeCount && !rawJsonDirty() ? "\uFF08" + scopeCount + "\uFF09" : "");
+    byId("save").firstChild.textContent = state.saving ? "\u4FDD\u5B58\u4E2D\u2026 " : saveLabel + " ";
     byId("savePromptDialog").disabled = saveDisabled;
-    byId("savePromptDialog").textContent = state.saving ? "\u4FDD\u5B58\u4E2D\u2026" : "\u4FDD\u5B58\u66F4\u6539";
+    byId("savePromptDialog").textContent = state.saving ? "\u4FDD\u5B58\u4E2D\u2026" : saveLabel;
+    for (const id of ["reviewChanges", "reviewPromptChanges"]) {
+      byId(id).hidden = !modified;
+      byId(id).disabled = !state.loaded || state.loading || state.saving;
+      byId(id).textContent = rawJsonDirty() ? "\u67E5\u770B\u66F4\u6539 \xB7 \u542B JSON" : "\u67E5\u770B\u66F4\u6539 \xB7 " + scopeCount + " \u4E2A\u8303\u56F4";
+    }
     byId("saveStatus").textContent = state.saving ? "\u6B63\u5728\u4FDD\u5B58\u2026" : message || (state.saveError ? "\u4FDD\u5B58\u672A\u5B8C\u6210\uFF0C\u8349\u7A3F\u5DF2\u4FDD\u7559" : modified ? "\u6709\u672A\u4FDD\u5B58\u7684\u66F4\u6539" : state.loaded ? "\u6240\u6709\u66F4\u6539\u5DF2\u4FDD\u5B58" : "\u5C1A\u672A\u8FDE\u63A5");
     byId("promptDialogStatus").textContent = state.saveError || byId("saveStatus").textContent;
     byId("promptDialogStatus").classList.toggle("field-error", !!state.saveError);
@@ -1513,23 +1606,182 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     const count = Array.from(byId("prompt").value).length.toLocaleString("zh-CN") + " \u5B57\u7B26";
     byId("promptCounter").textContent = count;
     byId("promptDialogCounter").textContent = count;
-    const navEffective = byId("navEffective");
-    const navEffectiveLabel = byId("navEffectiveLabel");
-    if (navEffective && navEffectiveLabel) {
-      if (!state.loaded) {
-        navEffective.dataset.state = "inherited";
-        navEffectiveLabel.textContent = state.loading ? "\u8BFB\u53D6\u914D\u7F6E\u4E2D" : "\u5C1A\u672A\u8FDE\u63A5";
-      } else {
-        const mode = modeFor(currentEntry(), !state.channel);
-        const pausedGlobally = state.draft.enabled === false;
-        const effectiveState = pausedGlobally || mode === "off" ? "off" : mode === "inherit" ? "inherited" : "active";
-        navEffective.dataset.state = effectiveState;
-        navEffectiveLabel.textContent = pausedGlobally ? "\u5168\u5C40\u5DF2\u6682\u505C" : mode === "off" ? "\u5F53\u524D\u8303\u56F4\u4E0D\u6CE8\u5165" : mode === "inherit" ? "\u7EE7\u627F\u4E0A\u7EA7\u89C4\u5219" : byId("prompt").value ? "\u89C4\u5219\u751F\u6548\u4E2D" : "\u72EC\u7ACB\u914D\u7F6E \xB7 \u5F85\u586B\u5199";
-      }
-    }
+    const effective = policy().options;
+    byId("behaviorSummary").textContent = effective.override ? effective.position === "prepend" ? "\u63D2\u5165\u5728\u524D" : "\u8FFD\u52A0\u5728\u540E" : "\u4EC5\u5728\u8BF7\u6C42\u65E0\u7CFB\u7EDF\u63D0\u793A\u8BCD\u65F6\u6DFB\u52A0";
+    byId("positionRow").hidden = !effective.override;
+    renderConfiguredChannels();
+    if (byId("changesDialog").open) renderChanges();
   }
   function channelName(id) {
     return state.providers.find((provider) => provider.id === id)?.name || id;
+  }
+  function renderConfiguredChannels() {
+    const channels = configuredChannels(state.draft).map((channel) => ({ ...channel, name: channelName(channel.id), modified: !sameValue(scopedEntry(state.draft, channel.id), scopedEntry(state.saved, channel.id)) }));
+    const signature = encode([channels, state.channel, state.loaded, state.loading]);
+    if (signature === configuredChannelsSignature) return;
+    configuredChannelsSignature = signature;
+    const list = byId("configuredChannelList");
+    const focused = document.activeElement?.closest(".configured-channel")?.dataset.channel;
+    const scrollTop = list.scrollTop;
+    const fragment = document.createDocumentFragment();
+    for (const channel of channels) {
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "configured-channel";
+      button.dataset.channel = channel.id;
+      button.dataset.mode = channel.mode;
+      button.disabled = !state.loaded || state.loading;
+      if (state.channel === channel.id) button.setAttribute("aria-current", "true");
+      const content = document.createElement("span");
+      content.className = "configured-channel-content";
+      const name = document.createElement("span");
+      name.className = "configured-channel-name";
+      name.textContent = channel.name;
+      const meta = document.createElement("span");
+      meta.className = "configured-channel-meta";
+      const status = document.createElement("span");
+      status.className = "configured-channel-status";
+      status.textContent = [channel.mode === "off" ? "\u5DF2\u505C\u7528" : channel.mode === "custom" ? "\u72EC\u7ACB\u914D\u7F6E" : "", channel.modelCount ? "\u5DF2\u914D " + channel.modelCount + " \u4E2A\u6A21\u578B" : ""].filter(Boolean).join(" \xB7 ");
+      meta.append(status);
+      if (channel.modified) {
+        const dirtyMark = document.createElement("span");
+        dirtyMark.className = "configured-channel-dirty";
+        dirtyMark.textContent = "\u672A\u4FDD\u5B58";
+        meta.append(dirtyMark);
+      }
+      content.append(name, meta);
+      const indicator = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      indicator.setAttribute("viewBox", "0 0 20 20");
+      indicator.setAttribute("aria-hidden", "true");
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "m4.5 10 3.5 3.5 7.5-7.5");
+      indicator.append(path);
+      button.append(content, indicator);
+      button.title = channel.name + " \xB7 \u6E20\u9053\u9ED8\u8BA4\uFF1A" + (channel.mode === "inherit" ? "\u7EE7\u627F\u5168\u5C40" : channel.mode === "off" ? "\u5DF2\u505C\u7528" : "\u72EC\u7ACB\u914D\u7F6E") + "\uFF1B\u70B9\u51FB\u67E5\u770B\u6E20\u9053\u9ED8\u8BA4\u914D\u7F6E";
+      button.addEventListener("click", () => selectScope(channel.id));
+      item.append(button);
+      fragment.append(item);
+    }
+    list.replaceChildren(fragment);
+    list.scrollTop = scrollTop;
+    byId("configuredChannels").hidden = !channels.length;
+    byId("configuredChannelsCount").textContent = String(channels.length);
+    if (focused !== void 0) {
+      const replacement = [...list.querySelectorAll("button")].find((button) => button.dataset.channel === focused);
+      const target = replacement || byId("channelSelect");
+      target.focus({ preventScroll: true });
+    }
+  }
+  function originLabel(source) {
+    return source === "global" ? "\u5168\u5C40\u9ED8\u8BA4" : source === "channel" ? channelName(state.channel) + " \u6E20\u9053" : state.model + " \u6A21\u578B";
+  }
+  function scopeName(change) {
+    return !change.channel ? "\u5168\u5C40\u9ED8\u8BA4" : channelName(change.channel) + " / " + (change.model ?? "\u6E20\u9053\u9ED8\u8BA4");
+  }
+  function renderChanges() {
+    let candidate = state.draft;
+    let jsonError = "";
+    if (rawJsonDirty()) {
+      try {
+        candidate = normalizeConfig(parseJsonEditor());
+      } catch (error) {
+        jsonError = error.message;
+      }
+    }
+    const changes = scopeChanges(state.saved, candidate);
+    byId("changesNote").textContent = jsonError ? "JSON \u5C1A\u672A\u5E94\u7528\u4E14\u6709\u9519\u8BEF\uFF0C\u4FDD\u5B58\u4F1A\u88AB\u963B\u6B62\uFF1A" + jsonError : rawJsonDirty() ? "\u5305\u542B\u5C1A\u672A\u5E94\u7528\u7684 JSON\uFF1B\u4FDD\u5B58\u4F1A\u5148\u6821\u9A8C\u5E76\u5E94\u7528\uFF0C\u518D\u63D0\u4EA4\u5168\u90E8\u8303\u56F4\u3002" : changes.length ? "\u4FDD\u5B58\u5C06\u63D0\u4EA4\u4EE5\u4E0B\u5168\u90E8\u8303\u56F4\u3002\u64A4\u9500\u53EA\u6062\u590D\u6240\u9009\u8303\u56F4\uFF0C\u5176\u4ED6\u8349\u7A3F\u4FDD\u7559\u3002" : "\u6CA1\u6709\u5F85\u4FDD\u5B58\u7684\u66F4\u6539\u3002";
+    const list = document.createDocumentFragment();
+    for (const change of changes) {
+      const details = document.createElement("details");
+      details.className = "change-item";
+      const summary = document.createElement("summary");
+      summary.textContent = scopeName(change) + " \xB7 " + change.kind;
+      const diff = document.createElement("div");
+      diff.className = "change-diff";
+      for (const [title, value] of [["\u5DF2\u4FDD\u5B58", change.before], ["\u5F85\u4FDD\u5B58", change.after]]) {
+        const section = document.createElement("div");
+        const label = document.createElement("h3");
+        label.textContent = title;
+        const code = document.createElement("pre");
+        code.textContent = value === void 0 ? "\uFF08\u6CA1\u6709\u6B64\u8303\u56F4\u89C4\u5219\uFF09" : JSON.stringify(value, null, 2);
+        section.append(label, code);
+        diff.append(section);
+      }
+      const actions = document.createElement("div");
+      actions.className = "inline-actions";
+      const locate = document.createElement("button");
+      locate.type = "button";
+      locate.className = "quiet";
+      locate.textContent = "\u524D\u5F80\u6B64\u8303\u56F4";
+      locate.disabled = rawJsonDirty() || state.saving;
+      locate.addEventListener("click", async () => {
+        byId("changesDialog").close();
+        if (byId("promptDialog").open) byId("promptDialog").close();
+        await selectScope(change.channel, change.model);
+        await selectView("config");
+        byId("scopeMode").focus();
+      });
+      const undo = document.createElement("button");
+      undo.type = "button";
+      undo.className = "text-danger";
+      undo.textContent = "\u64A4\u9500\u6B64\u8303\u56F4\u66F4\u6539";
+      undo.disabled = rawJsonDirty() || state.saving;
+      undo.addEventListener("click", async () => {
+        if (!await confirmAction("\u64A4\u9500\u6B64\u8303\u56F4\u66F4\u6539\uFF1F", "\u201C" + scopeName(change) + "\u201D\u7684\u672A\u4FDD\u5B58\u4FEE\u6539\u5C06\u6062\u590D\u4E3A\u5DF2\u4FDD\u5B58\u5185\u5BB9\uFF0C\u5176\u4ED6\u8303\u56F4\u8349\u7A3F\u4E0D\u53D8\u3002", "\u64A4\u9500\u66F4\u6539")) return;
+        state.draft = restoreScope(state.draft, state.saved, change);
+        if (state.view === "json") {
+          state.jsonBaseline = JSON.stringify(state.draft, null, 2);
+          byId("jsonEditor").value = state.jsonBaseline;
+        }
+        renderSidebar();
+        renderEditor();
+        if (byId("promptDialog").open) byId("promptFullscreen").value = byId("prompt").value;
+        byId("closeChanges").focus();
+      });
+      actions.append(locate, undo);
+      details.append(summary, diff, actions);
+      list.append(details);
+    }
+    byId("changeList").replaceChildren(list);
+  }
+  function renderPresetTools() {
+    const search = byId("presetSearch").value.trim().toLocaleLowerCase();
+    const tools = [...new Set(PROMPT_PRESETS.map((preset) => preset.name))].filter((name) => name.toLocaleLowerCase().includes(search));
+    const fragment = document.createDocumentFragment();
+    for (const name of tools) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "secondary-btn";
+      button.textContent = name;
+      button.addEventListener("click", () => choosePresetTool(name));
+      fragment.append(button);
+    }
+    byId("presetTools").replaceChildren(fragment);
+    byId("presetEmpty").hidden = tools.length > 0;
+  }
+  function choosePresetTool(name) {
+    byId("presetToolStep").hidden = true;
+    byId("presetTypeStep").hidden = false;
+    byId("presetToolName").textContent = name;
+    byId("fillPreset").hidden = false;
+    byId("promptPreset").replaceChildren();
+    for (const preset of PROMPT_PRESETS.filter((item) => item.name === name)) {
+      const option = document.createElement("option");
+      option.value = preset.id;
+      option.textContent = preset.category === "identity" ? "\u7CBE\u7B80\u8EAB\u4EFD\u6807\u8BC6" : "\u5B8C\u6574\u539F\u6587 \xB7 " + preset.label;
+      option.disabled = typeof preset.prompt !== "string";
+      byId("promptPreset").append(option);
+    }
+    renderPresetCandidate();
+    byId("promptPreset").focus();
+  }
+  function renderPresetCandidate() {
+    const preset = PROMPT_PRESETS.find((item) => item.id === byId("promptPreset").value);
+    byId("fillPreset").disabled = typeof preset?.prompt !== "string";
+    byId("presetHelp").textContent = preset?.category === "identity" ? "\u7CBE\u7B80\u8EAB\u4EFD\u6807\u8BC6\uFF1A\u53EA\u8BF4\u660E\u5DE5\u5177\u8EAB\u4EFD\uFF0C\u53EF\u7EE7\u7EED\u7F16\u8F91\uFF0C\u4E0D\u5305\u542B\u5B8C\u6574\u5DE5\u4F5C\u89C4\u5219\u3002" : "\u5B8C\u6574\u539F\u6587\uFF1A\u5305\u542B\u5DE5\u5177\u5DE5\u4F5C\u89C4\u5219\uFF1B\u6E90\u7801\u6A21\u677F\u7684\u53D8\u91CF\u4E0D\u4F1A\u81EA\u52A8\u6E32\u67D3\u3002";
+    byId("presetCandidateNote").textContent = preset ? (preset.sourceType === "community" ? "\u793E\u533A\u6536\u5F55\uFF0C\u975E\u5B98\u65B9\u53D1\u5E03\u3002" : "\u5B98\u65B9\u56FA\u5B9A\u7248\u672C\u3002") + preset.note : "";
+    byId("presetExcerpt").textContent = preset?.prompt ? preset.prompt.slice(0, 600) + (preset.prompt.length > 600 ? "\n\u2026" : "") : "";
   }
   function renderViews() {
     const tabs = { config: "configTab", preview: "previewTab", json: "jsonToggle" };
@@ -1560,8 +1812,6 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   function renderSidebar() {
     const channelSelect = byId("channelSelect");
     const modelSelect = byId("modelSelect");
-    const focused = document.activeElement?.closest(".scope-button");
-    const focusedScope = focused ? { channel: focused.dataset.channel, model: focused.dataset.model } : null;
     const modeLabel = (entry, global = false) => ({ off: "\u5DF2\u505C\u7528", custom: global ? "\u9ED8\u8BA4" : "\u72EC\u7ACB", inherit: "\u7EE7\u627F" })[modeFor(entry, global)];
     function channelStatus(channel) {
       const entry = scopedEntry(state.draft, channel);
@@ -1624,34 +1874,6 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     byId("refreshModels").disabled = !state.loaded || state.loading || !!catalogRead;
     byId("refreshModels").classList.toggle("is-loading", !!catalogRead);
     byId("modelField").hidden = !state.channel;
-    const fragment = document.createDocumentFragment();
-    function shortcut(channel = "", model) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "scope-button";
-      button.dataset.channel = channel;
-      if (model !== void 0) button.dataset.model = model;
-      const entry = channel ? scopedEntry(state.draft, channel, model) : state.draft;
-      const mode = modeFor(entry, !channel);
-      const hasModelRules = channel && model === void 0 && Object.values(entry?.modelOverrides || {}).some((item) => modeFor(item) !== "inherit");
-      button.dataset.state = mode === "inherit" && hasModelRules ? "configured" : mode;
-      button.setAttribute("aria-pressed", String(state.channel === channel && state.model === model));
-      const label = !channel ? "\u5168\u5C40\u9ED8\u8BA4" : model ?? channelName(channel);
-      button.textContent = label;
-      button.title = channel && model === void 0 ? channelDescription(channel) : label + " \xB7 " + modeLabel(entry, !channel);
-      button.setAttribute("aria-label", button.title);
-      button.addEventListener("click", () => selectScope(channel, model));
-      fragment.append(button);
-    }
-    const configured = Object.keys(state.draft.channels || {});
-    if (configured.length) {
-      shortcut();
-      for (const channel of configured) shortcut(channel);
-      for (const model of models) shortcut(state.channel, model);
-    }
-    byId("scopeList").replaceChildren(fragment);
-    byId("scopeList").hidden = !configured.length;
-    if (focusedScope) [...byId("scopeList").children].find((button) => button.dataset.channel === focusedScope.channel && button.dataset.model === focusedScope.model)?.focus({ preventScroll: true });
   }
   async function selectScope(channel, model) {
     closeScopeMenu();
@@ -1678,26 +1900,43 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   function renderEditor() {
     const effective = policy().options;
     const mode = modeFor(currentEntry(), !state.channel);
-    const type = !state.channel ? "global" : state.model === void 0 ? "channel" : "model";
     byId("scopeTitle").textContent = !state.channel ? "\u5168\u5C40\u9ED8\u8BA4" : state.model ?? channelName(state.channel);
-    byId("scopeBadge").textContent = { global: "\u5168\u5C40", channel: "\u6E20\u9053", model: "\u6A21\u578B" }[type];
-    byId("scopeBadge").dataset.state = mode;
     document.title = byId("scopeTitle").textContent + " \xB7 System Prompt";
     byId("scopeMode").value = mode;
     byId("scopeMode").disabled = !state.loaded;
-    byId("scopeMode").querySelector('[value="inherit"]').disabled = !state.channel;
-    byId("scopeModeLabel").textContent = !state.channel ? "\u63D2\u4EF6\u72B6\u6001" : "\u5F53\u524D\u8303\u56F4";
-    byId("inheritSource").textContent = mode === "inherit" ? "\u4F7F\u7528" + (state.model === void 0 ? "\u5168\u5C40\u9ED8\u8BA4" : "\u6E20\u9053\u914D\u7F6E") : mode === "off" && !state.channel ? "\u6240\u6709\u8303\u56F4\u5747\u6682\u505C\u6CE8\u5165" : "";
+    const inheritOption = byId("scopeMode").querySelector('[value="inherit"]');
+    inheritOption.disabled = !state.channel;
+    inheritOption.hidden = !state.channel;
+    inheritOption.textContent = state.model === void 0 ? "\u4F7F\u7528\u5168\u5C40\u63D0\u793A\u8BCD" : "\u4F7F\u7528\u6E20\u9053\u63D0\u793A\u8BCD";
+    byId("scopeMode").querySelector('[value="custom"]').textContent = state.channel ? "\u5355\u72EC\u8BBE\u7F6E\u63D0\u793A\u8BCD" : "\u542F\u7528\u5168\u5C40\u63D0\u793A\u8BCD";
+    byId("scopeMode").querySelector('[value="off"]').textContent = state.channel ? "\u4E0D\u6DFB\u52A0\u63D0\u793A\u8BCD" : "\u6682\u505C\u6240\u6709\u63D0\u793A\u8BCD";
     byId("globalPauseStatus").hidden = !state.channel || state.draft.enabled !== false;
-    byId("configFields").disabled = !state.loaded || mode !== "custom";
+    byId("configFields").disabled = !state.loaded;
+    byId("prompt").readOnly = mode !== "custom";
+    byId("prompt").setAttribute("aria-readonly", String(mode !== "custom"));
+    byId("openPromptEditor").setAttribute("aria-label", mode === "custom" ? "\u5168\u5C4F\u7F16\u8F91\u7CFB\u7EDF\u63D0\u793A\u8BCD" : "\u5168\u5C4F\u67E5\u770B\u7CFB\u7EDF\u63D0\u793A\u8BCD");
+    const sources = fieldSources(state.draft, state.channel, state.model);
+    promptOriginScope = sources.system_prompt || "global";
+    const inheritedPrompt = !!state.channel && !own(currentEntry(), "system_prompt");
+    byId("inheritanceInfo").hidden = !inheritedPrompt;
+    byId("promptOrigin").textContent = sources.system_prompt ? "\u6765\u81EA" + originLabel(promptOriginScope) + (promptOriginScope === "global" && state.model !== void 0 ? "\uFF0C\u7ECF " + channelName(state.channel) + " \u7EE7\u627F" : "") : "\u4E0A\u7EA7\u5C1A\u672A\u914D\u7F6E\u63D0\u793A\u8BCD";
+    byId("editOrigin").disabled = !state.loaded;
+    byId("customizeScope").hidden = mode !== "inherit";
+    byId("advancedFields").disabled = !state.loaded || mode !== "custom";
     if (mode !== "custom") byId("addAgentPanel").hidden = true;
     byId("prompt").value = effective.system_prompt || "";
+    if (byId("promptDialog").open) {
+      byId("promptFullscreen").value = byId("prompt").value;
+      byId("promptFullscreen").readOnly = byId("prompt").readOnly;
+      byId("promptDialogTitle").textContent = byId("prompt").readOnly ? "\u67E5\u770B\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF08\u53EA\u8BFB\uFF09" : "\u7CFB\u7EDF\u63D0\u793A\u8BCD";
+    }
     renderPreset();
     byId("override").checked = !!effective.override;
     byId("append").setAttribute("aria-pressed", String(effective.position !== "prepend"));
     byId("prepend").setAttribute("aria-pressed", String(effective.position === "prepend"));
     renderAgents();
     byId("removeScope").hidden = !state.channel || !currentEntry();
+    byId("scopeActions").hidden = byId("removeScope").hidden;
     renderPreview();
     renderStatus();
   }
@@ -1758,8 +1997,9 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   }
   function renderPreset() {
     const preset = PROMPT_PRESETS.find((entry) => typeof entry.prompt === "string" && entry.prompt === byId("prompt").value);
-    byId("promptPreset").value = preset?.id || "";
-    byId("promptPreset").disabled = !state.loaded || state.loading || modeFor(currentEntry(), !state.channel) === "off";
+    byId("openPreset").disabled = !state.loaded || state.loading || modeFor(currentEntry(), !state.channel) === "off";
+    byId("openPreset").textContent = preset ? preset.name + " \xB7 \u66F4\u6362\u9884\u8BBE\u2026" : "\u4ECE\u5DE5\u5177\u9884\u8BBE\u5F00\u59CB\u2026";
+    byId("openPreset").dataset.preset = preset?.id || "";
     const source = byId("presetSource");
     source.hidden = !preset;
     if (source.dataset.preset !== preset?.id) source.open = false;
@@ -1790,7 +2030,7 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     const consequence = inherited ? "\u5C06\u5728\u5F53\u524D\u8303\u56F4\u5EFA\u7ACB\u72EC\u7ACB\u63D0\u793A\u8BCD\uFF0C\u4E0D\u5F71\u54CD\u4E0A\u7EA7\u89C4\u5219\u53CA\u5176\u4ED6\u6CE8\u5165\u9009\u9879\u3002" : "\u5C06\u66FF\u6362\u5F53\u524D\u8303\u56F4\u7684\u63D0\u793A\u8BCD\uFF0C\u4E0D\u6539\u53D8\u5176\u4ED6\u6CE8\u5165\u9009\u9879\u3002";
     if (previous && !await confirmAction("\u586B\u5165 " + preset.name + " \u9884\u8BBE\uFF1F", consequence + "\u73B0\u6709\u6587\u672C\u4F1A\u88AB\u66FF\u6362\uFF0C\u586B\u5165\u540E\u4ECD\u53EF\u7F16\u8F91\uFF0C\u70B9\u51FB\u4FDD\u5B58\u540E\u624D\u751F\u6548\u3002", "\u66FF\u6362\u63D0\u793A\u8BCD")) {
       renderPreset();
-      byId("promptPreset").focus();
+      byId("openPreset").focus();
       return;
     }
     if (state.channel !== channel || state.model !== model) {
@@ -1808,21 +2048,22 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     notify(preset.name + (preset.category === "identity" ? " \u8EAB\u4EFD\u6807\u8BC6" : " \u539F\u6587") + "\u5DF2\u586B\u5165\u8349\u7A3F\uFF0C\u53EF\u7EE7\u7EED\u7F16\u8F91");
   }
   function renderPreview() {
-    const { options: effective, source } = policy();
-    byId("effectiveSource").textContent = labels[source];
-    const active = effective.enabled !== false && !!effective.system_prompt;
-    byId("effectivePrompt").classList.toggle("active", active);
-    byId("effectivePrompt").textContent = effective.enabled === false ? "\u5F53\u524D\u8303\u56F4\u4E0D\u6CE8\u5165\u7CFB\u7EDF\u63D0\u793A\u8BCD" : effective.system_prompt || "\u5C1A\u672A\u914D\u7F6E\u63D0\u793A\u8BCD";
+    const { options: effective } = policy();
+    const sources = fieldSources(state.draft, state.channel, state.model);
+    byId("effectiveSource").textContent = sources.system_prompt ? "\u63D0\u793A\u8BCD\u6765\u81EA" + originLabel(sources.system_prompt) : "\u65E0\u63D0\u793A\u8BCD\u6765\u6E90";
     const protocol = byId("previewProtocol").value;
     const existing = byId("hasExisting").checked;
     const model = state.model ?? "\u793A\u4F8B\u6A21\u578B";
-    const body = { model };
-    const oldPrompt = "[\u793A\u4F8B] \u8BF7\u6C42\u539F\u6709\u7684\u7CFB\u7EDF\u63D0\u793A\u8BCD";
-    if (protocol === "responses" && existing) body.instructions = oldPrompt;
-    if (protocol === "anthropic" && existing) body.system = oldPrompt;
-    if (protocol === "chat") body.messages = existing ? [{ role: "system", content: oldPrompt }, { role: "user", content: "\u4F60\u597D" }] : [{ role: "user", content: "\u4F60\u597D" }];
-    if (protocol === "gemini" && existing) body.systemInstruction = { parts: [{ text: oldPrompt }] };
-    applyPolicy(body, { protocol, model, agent: effective.agents?.[0], provider: { id: state.channel, model } }, effective);
+    const result = previewRequest(effective, { protocol, existing, model });
+    byId("previewDecision").textContent = (dirty() ? "\u8349\u7A3F\u9884\u89C8 \xB7 " : "") + (result.added ? existing ? "\u672C\u6B21\u5DF2\u62FC\u63A5\u7CFB\u7EDF\u63D0\u793A\u8BCD" : "\u672C\u6B21\u5DF2\u6DFB\u52A0\u7CFB\u7EDF\u63D0\u793A\u8BCD" : "\u672C\u6B21\u672A\u6DFB\u52A0\uFF1A" + result.reason);
+    byId("previewDecision").dataset.state = result.added ? "added" : "skipped";
+    byId("previewSettings").hidden = !(existing && !effective.override && effective.enabled !== false && effective.system_prompt);
+    byId("previewSettings").textContent = modeFor(currentEntry(), !state.channel) === "custom" ? "\u8C03\u6574\u62FC\u63A5\u8BBE\u7F6E" : "\u524D\u5F80\u62FC\u63A5\u8BBE\u7F6E\u6765\u6E90";
+    byId("effectivePrompt").classList.toggle("active", !!result.text);
+    byId("effectivePrompt").textContent = result.text || "\u672C\u6B21\u8BF7\u6C42\u6CA1\u6709\u7CFB\u7EDF\u63D0\u793A\u8BCD";
+    byId("previewRule").textContent = effective.system_prompt || "\u5C1A\u672A\u914D\u7F6E\u63D0\u793A\u8BCD";
+    byId("previewOrigins").textContent = ["override", "position", "agents", "enabled"].filter((field) => sources[field]).map((field) => ({ override: "\u62FC\u63A5\u65B9\u5F0F", position: "\u62FC\u63A5\u4F4D\u7F6E", agents: "Agent \u7B5B\u9009", enabled: "\u542F\u7528\u72B6\u6001" })[field] + "\u6765\u81EA" + originLabel(sources[field])).join("\uFF1B");
+    const body = result.body;
     byId("payload").textContent = JSON.stringify(body, null, 2);
     byId("filterPreview").hidden = !effective.agents?.length;
     byId("filterPreview").textContent = effective.agents?.length ? "\u9002\u7528 Agent\uFF1A" + effective.agents.join("\u3001") + "\uFF1B\u9884\u89C8\u4F7F\u7528 " + effective.agents[0] : "";
@@ -1897,6 +2138,7 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     } finally {
       state.saving = false;
       renderStatus();
+      renderPreview();
     }
   }
   async function loadOptions({ force = false } = {}) {
@@ -1992,6 +2234,8 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
     const prompt = byId("prompt");
     const editor = byId("promptFullscreen");
     editor.value = prompt.value;
+    editor.readOnly = prompt.readOnly;
+    byId("promptDialogTitle").textContent = prompt.readOnly ? "\u67E5\u770B\u7CFB\u7EDF\u63D0\u793A\u8BCD\uFF08\u53EA\u8BFB\uFF09" : "\u7CFB\u7EDF\u63D0\u793A\u8BCD";
     editor.setSelectionRange(prompt.selectionStart, prompt.selectionEnd, prompt.selectionDirection);
     byId("promptDialogScope").textContent = state.channel ? channelName(state.channel) + (state.model === void 0 ? " \xB7 \u5168\u90E8\u6A21\u578B" : " / " + state.model) : "\u5168\u5C40\u9ED8\u8BA4 \xB7 \u5168\u90E8\u6E20\u9053";
     byId("promptDialog").showModal();
@@ -2008,7 +2252,51 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   });
   byId("closePromptDialog").addEventListener("click", () => byId("promptDialog").close());
   byId("savePromptDialog").addEventListener("click", save);
-  byId("promptPreset").addEventListener("change", selectPreset);
+  byId("promptPreset").addEventListener("change", renderPresetCandidate);
+  byId("presetSearch").addEventListener("input", renderPresetTools);
+  byId("openPreset").addEventListener("click", () => {
+    byId("presetSearch").value = "";
+    byId("presetToolStep").hidden = false;
+    byId("presetTypeStep").hidden = true;
+    byId("fillPreset").hidden = true;
+    renderPresetTools();
+    byId("presetDialog").showModal();
+    byId("presetSearch").focus();
+  });
+  byId("choosePresetTool").addEventListener("click", () => {
+    byId("presetToolStep").hidden = false;
+    byId("presetTypeStep").hidden = true;
+    byId("fillPreset").hidden = true;
+    byId("presetSearch").focus();
+  });
+  byId("fillPreset").addEventListener("click", () => {
+    byId("presetDialog").close();
+    selectPreset();
+  });
+  byId("closePreset").addEventListener("click", () => byId("presetDialog").close());
+  for (const id of ["reviewChanges", "reviewPromptChanges"]) byId(id).addEventListener("click", () => {
+    renderChanges();
+    byId("changesDialog").showModal();
+  });
+  byId("closeChanges").addEventListener("click", () => byId("changesDialog").close());
+  byId("editOrigin").addEventListener("click", async () => {
+    await selectScope(promptOriginScope === "global" ? "" : state.channel, promptOriginScope === "model" ? state.model : void 0);
+    byId("prompt").focus();
+  });
+  byId("customizeScope").addEventListener("click", () => {
+    byId("scopeMode").value = "custom";
+    byId("scopeMode").dispatchEvent(new Event("change"));
+    byId("prompt").focus();
+  });
+  byId("previewSettings").addEventListener("click", async () => {
+    if (modeFor(currentEntry(), !state.channel) !== "custom") {
+      const source = fieldSources(state.draft, state.channel, state.model).override || "global";
+      await selectScope(source === "global" ? "" : state.channel, source === "model" ? state.model : void 0);
+    }
+    await selectView("config");
+    byId("advanced").open = true;
+    byId("override").focus();
+  });
   byId("override").addEventListener("change", () => updateField("override", byId("override").checked));
   for (const position of ["append", "prepend"]) byId(position).addEventListener("click", () => {
     updateField("position", position);
@@ -2504,19 +2792,6 @@ When in doubt, use this tool. Being proactive with task management demonstrates 
   });
   headerSize.observe(header);
   headerSize.observe(document.querySelector(".page-nav"));
-  var identityGroup = document.createElement("optgroup");
-  identityGroup.label = "\u7CBE\u7B80\u8EAB\u4EFD\u6807\u8BC6 \xB7 \u53EF\u76F4\u63A5\u6CE8\u5165";
-  var fullGroup = document.createElement("optgroup");
-  fullGroup.label = "\u5B8C\u6574\u7CFB\u7EDF\u63D0\u793A\u8BCD \xB7 \u56FA\u5B9A\u7248\u672C\u539F\u6587";
-  for (const preset of PROMPT_PRESETS) {
-    const option = document.createElement("option");
-    option.value = preset.id;
-    option.textContent = preset.name + " \xB7 " + preset.label;
-    option.disabled = typeof preset.prompt !== "string";
-    const group = preset.category === "identity" ? identityGroup : fullGroup;
-    group.append(option);
-  }
-  byId("promptPreset").append(identityGroup, fullGroup);
   byId("referenceCheckedAt").textContent = "\u6838\u9A8C " + REFERENCE_CHECKED_AT;
   for (const reference of PROMPT_REFERENCES) {
     const item = document.createElement("li");

@@ -1,4 +1,5 @@
-import { CONFIG_FIELDS, own, isObject, scopedEntry, setEntry, inheritEntry, resolvePolicy, scopeOptions, normalizeConfig, validateConfig, applyPolicy } from "./engine.js"
+import { CONFIG_FIELDS, own, isObject, scopedEntry, setEntry, inheritEntry, resolvePolicy, scopeOptions, normalizeConfig, validateConfig } from "./engine.js"
+import { configuredChannels, fieldSources, previewRequest, sameValue, scopeChanges, restoreScope } from "./config-view.js"
 import { PROMPT_PRESETS, PROMPT_REFERENCES, REFERENCE_CHECKED_AT } from "./presets.js"
 import { normalizeModels, mergeModels, normalizeAgents, mergeAgents } from "./model-catalog.js"
 
@@ -6,7 +7,6 @@ const byId = (id) => document.getElementById(id)
 const clone = (value) => JSON.parse(JSON.stringify(value))
 const encode = (value) => JSON.stringify(value)
 const state = { draft: {}, saved: {}, providers: [], channel: "", model: undefined, loaded: false, loading: false, saving: false, jsonOpen: false, lastWrite: 0, jsonBaseline: "", saveError: "", view: "config", removedModelFilters: false }
-const labels = { global: "全局默认", channel: "渠道配置", model: "模型配置" }
 let toastTimer
 let previewTimer
 let modelCatalog = new Map()
@@ -20,6 +20,8 @@ let activeScopePicker = null
 let activeScopeIndex = -1
 let pickerSearch = ""
 let pickerSearchTimer
+let promptOriginScope = "global"
+let configuredChannelsSignature = ""
 
 async function loadModelCatalog(force = false) {
   if (catalogRead) return catalogRead
@@ -67,7 +69,7 @@ function currentEntry() {
 }
 
 function policy() { return resolvePolicy(state.draft, state.channel, state.model) }
-function dirty() { return encode(state.draft) !== encode(state.saved) }
+function dirty() { return !sameValue(state.draft, state.saved) }
 function rawJsonDirty() { return state.jsonOpen && byId("jsonEditor").value !== state.jsonBaseline }
 
 function modeFor(entry, global = false) {
@@ -119,9 +121,17 @@ function renderStatus(message) {
   const saveDisabled = !state.loaded || state.loading || state.saving || !modified
   byId("settingsDirtyMark").hidden = !modified
   byId("save").disabled = saveDisabled
-  byId("save").firstChild.textContent = state.saving ? "保存中… " : "保存更改 "
+  const pending = scopeChanges(state.saved, state.draft)
+  const scopeCount = pending.length
+  const saveLabel = "保存全部更改" + (scopeCount && !rawJsonDirty() ? "（" + scopeCount + "）" : "")
+  byId("save").firstChild.textContent = state.saving ? "保存中… " : saveLabel + " "
   byId("savePromptDialog").disabled = saveDisabled
-  byId("savePromptDialog").textContent = state.saving ? "保存中…" : "保存更改"
+  byId("savePromptDialog").textContent = state.saving ? "保存中…" : saveLabel
+  for (const id of ["reviewChanges", "reviewPromptChanges"]) {
+    byId(id).hidden = !modified
+    byId(id).disabled = !state.loaded || state.loading || state.saving
+    byId(id).textContent = rawJsonDirty() ? "查看更改 · 含 JSON" : "查看更改 · " + scopeCount + " 个范围"
+  }
   byId("saveStatus").textContent = state.saving ? "正在保存…" : message || (state.saveError ? "保存未完成，草稿已保留" : modified ? "有未保存的更改" : state.loaded ? "所有更改已保存" : "尚未连接")
   byId("promptDialogStatus").textContent = state.saveError || byId("saveStatus").textContent
   byId("promptDialogStatus").classList.toggle("field-error", !!state.saveError)
@@ -133,23 +143,177 @@ function renderStatus(message) {
   const count = Array.from(byId("prompt").value).length.toLocaleString("zh-CN") + " 字符"
   byId("promptCounter").textContent = count
   byId("promptDialogCounter").textContent = count
-  const navEffective = byId("navEffective")
-  const navEffectiveLabel = byId("navEffectiveLabel")
-  if (navEffective && navEffectiveLabel) {
-    if (!state.loaded) {
-      navEffective.dataset.state = "inherited"
-      navEffectiveLabel.textContent = state.loading ? "读取配置中" : "尚未连接"
-    } else {
-      const mode = modeFor(currentEntry(), !state.channel)
-      const pausedGlobally = state.draft.enabled === false
-      const effectiveState = pausedGlobally || mode === "off" ? "off" : mode === "inherit" ? "inherited" : "active"
-      navEffective.dataset.state = effectiveState
-      navEffectiveLabel.textContent = pausedGlobally ? "全局已暂停" : mode === "off" ? "当前范围不注入" : mode === "inherit" ? "继承上级规则" : byId("prompt").value ? "规则生效中" : "独立配置 · 待填写"
-    }
-  }
+  const effective = policy().options
+  byId("behaviorSummary").textContent = effective.override ? effective.position === "prepend" ? "插入在前" : "追加在后" : "仅在请求无系统提示词时添加"
+  byId("positionRow").hidden = !effective.override
+  renderConfiguredChannels()
+  if (byId("changesDialog").open) renderChanges()
 }
 
 function channelName(id) { return state.providers.find((provider) => provider.id === id)?.name || id }
+
+function renderConfiguredChannels() {
+  const channels = configuredChannels(state.draft).map((channel) => ({ ...channel, name: channelName(channel.id), modified: !sameValue(scopedEntry(state.draft, channel.id), scopedEntry(state.saved, channel.id)) }))
+  const signature = encode([channels, state.channel, state.loaded, state.loading])
+  if (signature === configuredChannelsSignature) return
+  configuredChannelsSignature = signature
+  const list = byId("configuredChannelList")
+  const focused = document.activeElement?.closest(".configured-channel")?.dataset.channel
+  const scrollTop = list.scrollTop
+  const fragment = document.createDocumentFragment()
+  for (const channel of channels) {
+    const item = document.createElement("li")
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "configured-channel"
+    button.dataset.channel = channel.id
+    button.dataset.mode = channel.mode
+    button.disabled = !state.loaded || state.loading
+    if (state.channel === channel.id) button.setAttribute("aria-current", "true")
+    const content = document.createElement("span")
+    content.className = "configured-channel-content"
+    const name = document.createElement("span")
+    name.className = "configured-channel-name"
+    name.textContent = channel.name
+    const meta = document.createElement("span")
+    meta.className = "configured-channel-meta"
+    const status = document.createElement("span")
+    status.className = "configured-channel-status"
+    status.textContent = [channel.mode === "off" ? "已停用" : channel.mode === "custom" ? "独立配置" : "", channel.modelCount ? "已配 " + channel.modelCount + " 个模型" : ""].filter(Boolean).join(" · ")
+    meta.append(status)
+    if (channel.modified) {
+      const dirtyMark = document.createElement("span")
+      dirtyMark.className = "configured-channel-dirty"
+      dirtyMark.textContent = "未保存"
+      meta.append(dirtyMark)
+    }
+    content.append(name, meta)
+    const indicator = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+    indicator.setAttribute("viewBox", "0 0 20 20")
+    indicator.setAttribute("aria-hidden", "true")
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path")
+    path.setAttribute("d", "m4.5 10 3.5 3.5 7.5-7.5")
+    indicator.append(path)
+    button.append(content, indicator)
+    button.title = channel.name + " · 渠道默认：" + (channel.mode === "inherit" ? "继承全局" : channel.mode === "off" ? "已停用" : "独立配置") + "；点击查看渠道默认配置"
+    button.addEventListener("click", () => selectScope(channel.id))
+    item.append(button)
+    fragment.append(item)
+  }
+  list.replaceChildren(fragment)
+  list.scrollTop = scrollTop
+  byId("configuredChannels").hidden = !channels.length
+  byId("configuredChannelsCount").textContent = String(channels.length)
+  if (focused !== undefined) {
+    const replacement = [...list.querySelectorAll("button")].find((button) => button.dataset.channel === focused)
+    const target = replacement || byId("channelSelect")
+    target.focus({ preventScroll: true })
+  }
+}
+
+function originLabel(source) { return source === "global" ? "全局默认" : source === "channel" ? channelName(state.channel) + " 渠道" : state.model + " 模型" }
+function scopeName(change) { return !change.channel ? "全局默认" : channelName(change.channel) + " / " + (change.model ?? "渠道默认") }
+
+function renderChanges() {
+  let candidate = state.draft
+  let jsonError = ""
+  if (rawJsonDirty()) {
+    try { candidate = normalizeConfig(parseJsonEditor()) } catch (error) { jsonError = error.message }
+  }
+  const changes = scopeChanges(state.saved, candidate)
+  byId("changesNote").textContent = jsonError ? "JSON 尚未应用且有错误，保存会被阻止：" + jsonError : rawJsonDirty() ? "包含尚未应用的 JSON；保存会先校验并应用，再提交全部范围。" : changes.length ? "保存将提交以下全部范围。撤销只恢复所选范围，其他草稿保留。" : "没有待保存的更改。"
+  const list = document.createDocumentFragment()
+  for (const change of changes) {
+    const details = document.createElement("details")
+    details.className = "change-item"
+    const summary = document.createElement("summary")
+    summary.textContent = scopeName(change) + " · " + change.kind
+    const diff = document.createElement("div")
+    diff.className = "change-diff"
+    for (const [title, value] of [["已保存", change.before], ["待保存", change.after]]) {
+      const section = document.createElement("div")
+      const label = document.createElement("h3")
+      label.textContent = title
+      const code = document.createElement("pre")
+      code.textContent = value === undefined ? "（没有此范围规则）" : JSON.stringify(value, null, 2)
+      section.append(label, code)
+      diff.append(section)
+    }
+    const actions = document.createElement("div")
+    actions.className = "inline-actions"
+    const locate = document.createElement("button")
+    locate.type = "button"
+    locate.className = "quiet"
+    locate.textContent = "前往此范围"
+    locate.disabled = rawJsonDirty() || state.saving
+    locate.addEventListener("click", async () => {
+      byId("changesDialog").close()
+      if (byId("promptDialog").open) byId("promptDialog").close()
+      await selectScope(change.channel, change.model)
+      await selectView("config")
+      byId("scopeMode").focus()
+    })
+    const undo = document.createElement("button")
+    undo.type = "button"
+    undo.className = "text-danger"
+    undo.textContent = "撤销此范围更改"
+    undo.disabled = rawJsonDirty() || state.saving
+    undo.addEventListener("click", async () => {
+      if (!await confirmAction("撤销此范围更改？", "“" + scopeName(change) + "”的未保存修改将恢复为已保存内容，其他范围草稿不变。", "撤销更改")) return
+      state.draft = restoreScope(state.draft, state.saved, change)
+      if (state.view === "json") { state.jsonBaseline = JSON.stringify(state.draft, null, 2); byId("jsonEditor").value = state.jsonBaseline }
+      renderSidebar()
+      renderEditor()
+      if (byId("promptDialog").open) byId("promptFullscreen").value = byId("prompt").value
+      byId("closeChanges").focus()
+    })
+    actions.append(locate, undo)
+    details.append(summary, diff, actions)
+    list.append(details)
+  }
+  byId("changeList").replaceChildren(list)
+}
+
+function renderPresetTools() {
+  const search = byId("presetSearch").value.trim().toLocaleLowerCase()
+  const tools = [...new Set(PROMPT_PRESETS.map((preset) => preset.name))].filter((name) => name.toLocaleLowerCase().includes(search))
+  const fragment = document.createDocumentFragment()
+  for (const name of tools) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "secondary-btn"
+    button.textContent = name
+    button.addEventListener("click", () => choosePresetTool(name))
+    fragment.append(button)
+  }
+  byId("presetTools").replaceChildren(fragment)
+  byId("presetEmpty").hidden = tools.length > 0
+}
+
+function choosePresetTool(name) {
+  byId("presetToolStep").hidden = true
+  byId("presetTypeStep").hidden = false
+  byId("presetToolName").textContent = name
+  byId("fillPreset").hidden = false
+  byId("promptPreset").replaceChildren()
+  for (const preset of PROMPT_PRESETS.filter((item) => item.name === name)) {
+    const option = document.createElement("option")
+    option.value = preset.id
+    option.textContent = preset.category === "identity" ? "精简身份标识" : "完整原文 · " + preset.label
+    option.disabled = typeof preset.prompt !== "string"
+    byId("promptPreset").append(option)
+  }
+  renderPresetCandidate()
+  byId("promptPreset").focus()
+}
+
+function renderPresetCandidate() {
+  const preset = PROMPT_PRESETS.find((item) => item.id === byId("promptPreset").value)
+  byId("fillPreset").disabled = typeof preset?.prompt !== "string"
+  byId("presetHelp").textContent = preset?.category === "identity" ? "精简身份标识：只说明工具身份，可继续编辑，不包含完整工作规则。" : "完整原文：包含工具工作规则；源码模板的变量不会自动渲染。"
+  byId("presetCandidateNote").textContent = preset ? (preset.sourceType === "community" ? "社区收录，非官方发布。" : "官方固定版本。") + preset.note : ""
+  byId("presetExcerpt").textContent = preset?.prompt ? preset.prompt.slice(0, 600) + (preset.prompt.length > 600 ? "\n…" : "") : ""
+}
 
 function renderViews() {
   const tabs = { config: "configTab", preview: "previewTab", json: "jsonToggle" }
@@ -182,8 +346,6 @@ async function selectView(view) {
 function renderSidebar() {
   const channelSelect = byId("channelSelect")
   const modelSelect = byId("modelSelect")
-  const focused = document.activeElement?.closest(".scope-button")
-  const focusedScope = focused ? { channel: focused.dataset.channel, model: focused.dataset.model } : null
   const modeLabel = (entry, global = false) => ({ off: "已停用", custom: global ? "默认" : "独立", inherit: "继承" })[modeFor(entry, global)]
   function channelStatus(channel) {
     const entry = scopedEntry(state.draft, channel)
@@ -246,34 +408,6 @@ function renderSidebar() {
   byId("refreshModels").disabled = !state.loaded || state.loading || !!catalogRead
   byId("refreshModels").classList.toggle("is-loading", !!catalogRead)
   byId("modelField").hidden = !state.channel
-  const fragment = document.createDocumentFragment()
-  function shortcut(channel = "", model) {
-    const button = document.createElement("button")
-    button.type = "button"
-    button.className = "scope-button"
-    button.dataset.channel = channel
-    if (model !== undefined) button.dataset.model = model
-    const entry = channel ? scopedEntry(state.draft, channel, model) : state.draft
-    const mode = modeFor(entry, !channel)
-    const hasModelRules = channel && model === undefined && Object.values(entry?.modelOverrides || {}).some((item) => modeFor(item) !== "inherit")
-    button.dataset.state = mode === "inherit" && hasModelRules ? "configured" : mode
-    button.setAttribute("aria-pressed", String(state.channel === channel && state.model === model))
-    const label = !channel ? "全局默认" : model ?? channelName(channel)
-    button.textContent = label
-    button.title = channel && model === undefined ? channelDescription(channel) : label + " · " + modeLabel(entry, !channel)
-    button.setAttribute("aria-label", button.title)
-    button.addEventListener("click", () => selectScope(channel, model))
-    fragment.append(button)
-  }
-  const configured = Object.keys(state.draft.channels || {})
-  if (configured.length) {
-    shortcut()
-    for (const channel of configured) shortcut(channel)
-    for (const model of models) shortcut(state.channel, model)
-  }
-  byId("scopeList").replaceChildren(fragment)
-  byId("scopeList").hidden = !configured.length
-  if (focusedScope) [...byId("scopeList").children].find((button) => button.dataset.channel === focusedScope.channel && button.dataset.model === focusedScope.model)?.focus({ preventScroll: true })
 }
 
 async function selectScope(channel, model) {
@@ -299,26 +433,43 @@ async function selectScope(channel, model) {
 function renderEditor() {
   const effective = policy().options
   const mode = modeFor(currentEntry(), !state.channel)
-  const type = !state.channel ? "global" : state.model === undefined ? "channel" : "model"
   byId("scopeTitle").textContent = !state.channel ? "全局默认" : state.model ?? channelName(state.channel)
-  byId("scopeBadge").textContent = { global: "全局", channel: "渠道", model: "模型" }[type]
-  byId("scopeBadge").dataset.state = mode
   document.title = byId("scopeTitle").textContent + " · System Prompt"
   byId("scopeMode").value = mode
   byId("scopeMode").disabled = !state.loaded
-  byId("scopeMode").querySelector('[value="inherit"]').disabled = !state.channel
-  byId("scopeModeLabel").textContent = !state.channel ? "插件状态" : "当前范围"
-  byId("inheritSource").textContent = mode === "inherit" ? "使用" + (state.model === undefined ? "全局默认" : "渠道配置") : mode === "off" && !state.channel ? "所有范围均暂停注入" : ""
+  const inheritOption = byId("scopeMode").querySelector('[value="inherit"]')
+  inheritOption.disabled = !state.channel
+  inheritOption.hidden = !state.channel
+  inheritOption.textContent = state.model === undefined ? "使用全局提示词" : "使用渠道提示词"
+  byId("scopeMode").querySelector('[value="custom"]').textContent = state.channel ? "单独设置提示词" : "启用全局提示词"
+  byId("scopeMode").querySelector('[value="off"]').textContent = state.channel ? "不添加提示词" : "暂停所有提示词"
   byId("globalPauseStatus").hidden = !state.channel || state.draft.enabled !== false
-  byId("configFields").disabled = !state.loaded || mode !== "custom"
+  byId("configFields").disabled = !state.loaded
+  byId("prompt").readOnly = mode !== "custom"
+  byId("prompt").setAttribute("aria-readonly", String(mode !== "custom"))
+  byId("openPromptEditor").setAttribute("aria-label", mode === "custom" ? "全屏编辑系统提示词" : "全屏查看系统提示词")
+  const sources = fieldSources(state.draft, state.channel, state.model)
+  promptOriginScope = sources.system_prompt || "global"
+  const inheritedPrompt = !!state.channel && !own(currentEntry(), "system_prompt")
+  byId("inheritanceInfo").hidden = !inheritedPrompt
+  byId("promptOrigin").textContent = sources.system_prompt ? "来自" + originLabel(promptOriginScope) + (promptOriginScope === "global" && state.model !== undefined ? "，经 " + channelName(state.channel) + " 继承" : "") : "上级尚未配置提示词"
+  byId("editOrigin").disabled = !state.loaded
+  byId("customizeScope").hidden = mode !== "inherit"
+  byId("advancedFields").disabled = !state.loaded || mode !== "custom"
   if (mode !== "custom") byId("addAgentPanel").hidden = true
   byId("prompt").value = effective.system_prompt || ""
+  if (byId("promptDialog").open) {
+    byId("promptFullscreen").value = byId("prompt").value
+    byId("promptFullscreen").readOnly = byId("prompt").readOnly
+    byId("promptDialogTitle").textContent = byId("prompt").readOnly ? "查看系统提示词（只读）" : "系统提示词"
+  }
   renderPreset()
   byId("override").checked = !!effective.override
   byId("append").setAttribute("aria-pressed", String(effective.position !== "prepend"))
   byId("prepend").setAttribute("aria-pressed", String(effective.position === "prepend"))
   renderAgents()
   byId("removeScope").hidden = !state.channel || !currentEntry()
+  byId("scopeActions").hidden = byId("removeScope").hidden
   renderPreview()
   renderStatus()
 }
@@ -390,8 +541,9 @@ function syncAgentSelection() {
 
 function renderPreset() {
   const preset = PROMPT_PRESETS.find((entry) => typeof entry.prompt === "string" && entry.prompt === byId("prompt").value)
-  byId("promptPreset").value = preset?.id || ""
-  byId("promptPreset").disabled = !state.loaded || state.loading || modeFor(currentEntry(), !state.channel) === "off"
+  byId("openPreset").disabled = !state.loaded || state.loading || modeFor(currentEntry(), !state.channel) === "off"
+  byId("openPreset").textContent = preset ? preset.name + " · 更换预设…" : "从工具预设开始…"
+  byId("openPreset").dataset.preset = preset?.id || ""
   const source = byId("presetSource")
   source.hidden = !preset
   if (source.dataset.preset !== preset?.id) source.open = false
@@ -417,7 +569,7 @@ async function selectPreset() {
   if (previous === preset.prompt) { renderPreset(); return }
   const inherited = state.channel && modeFor(currentEntry()) === "inherit"
   const consequence = inherited ? "将在当前范围建立独立提示词，不影响上级规则及其他注入选项。" : "将替换当前范围的提示词，不改变其他注入选项。"
-  if (previous && !await confirmAction("填入 " + preset.name + " 预设？", consequence + "现有文本会被替换，填入后仍可编辑，点击保存后才生效。", "替换提示词")) { renderPreset(); byId("promptPreset").focus(); return }
+  if (previous && !await confirmAction("填入 " + preset.name + " 预设？", consequence + "现有文本会被替换，填入后仍可编辑，点击保存后才生效。", "替换提示词")) { renderPreset(); byId("openPreset").focus(); return }
   if (state.channel !== channel || state.model !== model) { renderPreset(); return }
   if (!channel) state.draft.system_prompt = preset.prompt
   else if (currentEntry()) currentEntry().system_prompt = preset.prompt
@@ -431,21 +583,22 @@ async function selectPreset() {
 }
 
 function renderPreview() {
-  const { options: effective, source } = policy()
-  byId("effectiveSource").textContent = labels[source]
-  const active = effective.enabled !== false && !!effective.system_prompt
-  byId("effectivePrompt").classList.toggle("active", active)
-  byId("effectivePrompt").textContent = effective.enabled === false ? "当前范围不注入系统提示词" : effective.system_prompt || "尚未配置提示词"
+  const { options: effective } = policy()
+  const sources = fieldSources(state.draft, state.channel, state.model)
+  byId("effectiveSource").textContent = sources.system_prompt ? "提示词来自" + originLabel(sources.system_prompt) : "无提示词来源"
   const protocol = byId("previewProtocol").value
   const existing = byId("hasExisting").checked
   const model = state.model ?? "示例模型"
-  const body = { model }
-  const oldPrompt = "[示例] 请求原有的系统提示词"
-  if (protocol === "responses" && existing) body.instructions = oldPrompt
-  if (protocol === "anthropic" && existing) body.system = oldPrompt
-  if (protocol === "chat") body.messages = existing ? [{ role: "system", content: oldPrompt }, { role: "user", content: "你好" }] : [{ role: "user", content: "你好" }]
-  if (protocol === "gemini" && existing) body.systemInstruction = { parts: [{ text: oldPrompt }] }
-  applyPolicy(body, { protocol, model, agent: effective.agents?.[0], provider: { id: state.channel, model } }, effective)
+  const result = previewRequest(effective, { protocol, existing, model })
+  byId("previewDecision").textContent = (dirty() ? "草稿预览 · " : "") + (result.added ? existing ? "本次已拼接系统提示词" : "本次已添加系统提示词" : "本次未添加：" + result.reason)
+  byId("previewDecision").dataset.state = result.added ? "added" : "skipped"
+  byId("previewSettings").hidden = !(existing && !effective.override && effective.enabled !== false && effective.system_prompt)
+  byId("previewSettings").textContent = modeFor(currentEntry(), !state.channel) === "custom" ? "调整拼接设置" : "前往拼接设置来源"
+  byId("effectivePrompt").classList.toggle("active", !!result.text)
+  byId("effectivePrompt").textContent = result.text || "本次请求没有系统提示词"
+  byId("previewRule").textContent = effective.system_prompt || "尚未配置提示词"
+  byId("previewOrigins").textContent = ["override", "position", "agents", "enabled"].filter((field) => sources[field]).map((field) => ({ override: "拼接方式", position: "拼接位置", agents: "Agent 筛选", enabled: "启用状态" })[field] + "来自" + originLabel(sources[field])).join("；")
+  const body = result.body
   byId("payload").textContent = JSON.stringify(body, null, 2)
   byId("filterPreview").hidden = !effective.agents?.length
   byId("filterPreview").textContent = effective.agents?.length ? "适用 Agent：" + effective.agents.join("、") + "；预览使用 " + effective.agents[0] : ""
@@ -516,7 +669,7 @@ async function save() {
     notify(globalThis.magpie.preview ? "预览配置已保存到当前浏览器，不会影响 Magpie" : "配置已保存")
   } catch (error) {
     state.saveError = error.message
-  } finally { state.saving = false; renderStatus() }
+  } finally { state.saving = false; renderStatus(); renderPreview() }
 }
 
 async function loadOptions({ force = false } = {}) {
@@ -609,6 +762,8 @@ byId("openPromptEditor").addEventListener("click", () => {
   const prompt = byId("prompt")
   const editor = byId("promptFullscreen")
   editor.value = prompt.value
+  editor.readOnly = prompt.readOnly
+  byId("promptDialogTitle").textContent = prompt.readOnly ? "查看系统提示词（只读）" : "系统提示词"
   editor.setSelectionRange(prompt.selectionStart, prompt.selectionEnd, prompt.selectionDirection)
   byId("promptDialogScope").textContent = state.channel ? channelName(state.channel) + (state.model === undefined ? " · 全部模型" : " / " + state.model) : "全局默认 · 全部渠道"
   byId("promptDialog").showModal()
@@ -625,7 +780,41 @@ byId("promptDialog").addEventListener("close", () => {
 })
 byId("closePromptDialog").addEventListener("click", () => byId("promptDialog").close())
 byId("savePromptDialog").addEventListener("click", save)
-byId("promptPreset").addEventListener("change", selectPreset)
+byId("promptPreset").addEventListener("change", renderPresetCandidate)
+byId("presetSearch").addEventListener("input", renderPresetTools)
+byId("openPreset").addEventListener("click", () => {
+  byId("presetSearch").value = ""
+  byId("presetToolStep").hidden = false
+  byId("presetTypeStep").hidden = true
+  byId("fillPreset").hidden = true
+  renderPresetTools()
+  byId("presetDialog").showModal()
+  byId("presetSearch").focus()
+})
+byId("choosePresetTool").addEventListener("click", () => {
+  byId("presetToolStep").hidden = false
+  byId("presetTypeStep").hidden = true
+  byId("fillPreset").hidden = true
+  byId("presetSearch").focus()
+})
+byId("fillPreset").addEventListener("click", () => { byId("presetDialog").close(); selectPreset() })
+byId("closePreset").addEventListener("click", () => byId("presetDialog").close())
+for (const id of ["reviewChanges", "reviewPromptChanges"]) byId(id).addEventListener("click", () => { renderChanges(); byId("changesDialog").showModal() })
+byId("closeChanges").addEventListener("click", () => byId("changesDialog").close())
+byId("editOrigin").addEventListener("click", async () => {
+  await selectScope(promptOriginScope === "global" ? "" : state.channel, promptOriginScope === "model" ? state.model : undefined)
+  byId("prompt").focus()
+})
+byId("customizeScope").addEventListener("click", () => { byId("scopeMode").value = "custom"; byId("scopeMode").dispatchEvent(new Event("change")); byId("prompt").focus() })
+byId("previewSettings").addEventListener("click", async () => {
+  if (modeFor(currentEntry(), !state.channel) !== "custom") {
+    const source = fieldSources(state.draft, state.channel, state.model).override || "global"
+    await selectScope(source === "global" ? "" : state.channel, source === "model" ? state.model : undefined)
+  }
+  await selectView("config")
+  byId("advanced").open = true
+  byId("override").focus()
+})
 byId("override").addEventListener("change", () => updateField("override", byId("override").checked))
 for (const position of ["append", "prepend"]) byId(position).addEventListener("click", () => {
   updateField("position", position)
@@ -1021,19 +1210,6 @@ const headerSize = new ResizeObserver(() => {
 })
 headerSize.observe(header)
 headerSize.observe(document.querySelector(".page-nav"))
-const identityGroup = document.createElement("optgroup")
-identityGroup.label = "精简身份标识 · 可直接注入"
-const fullGroup = document.createElement("optgroup")
-fullGroup.label = "完整系统提示词 · 固定版本原文"
-for (const preset of PROMPT_PRESETS) {
-  const option = document.createElement("option")
-  option.value = preset.id
-  option.textContent = preset.name + " · " + preset.label
-  option.disabled = typeof preset.prompt !== "string"
-  const group = preset.category === "identity" ? identityGroup : fullGroup
-  group.append(option)
-}
-byId("promptPreset").append(identityGroup, fullGroup)
 byId("referenceCheckedAt").textContent = "核验 " + REFERENCE_CHECKED_AT
 for (const reference of PROMPT_REFERENCES) {
   const item = document.createElement("li")

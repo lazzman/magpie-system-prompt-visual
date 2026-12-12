@@ -172,32 +172,11 @@ components:
     rounded: "{rounded.sm}"
     padding: "5px 30px 5px 10px"
     height: "34px"
-  status-pill-active:
-    backgroundColor: "{colors.live-emerald-soft}"
-    textColor: "{colors.live-emerald}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "4px 10px"
-  status-pill-off:
-    backgroundColor: "{colors.warning-amber-soft}"
-    textColor: "{colors.warning-amber}"
-    typography: "{typography.label}"
-    rounded: "{rounded.pill}"
-    padding: "4px 10px"
-  scope-shortcut-pill:
-    backgroundColor: "{colors.canvas-light}"
-    textColor: "{colors.ink-secondary-light}"
-    rounded: "{rounded.pill}"
-    padding: "4px 11px"
-    height: "30px"
-  scope-shortcut-pill-active:
-    backgroundColor: "{colors.cobalt-soft}"
-    textColor: "{colors.cobalt-ink}"
   workbench-header:
     backgroundColor: "{colors.surface-well-light}"
     textColor: "{colors.ink-muted-light}"
     rounded: "{rounded.lg}"
-    padding: "10px 14px"
+    padding: "10px 12px"
   prompt-canvas:
     backgroundColor: "{colors.canvas-light}"
     textColor: "{colors.ink-primary-light}"
@@ -253,13 +232,13 @@ A cool-neutral host-inherited canvas paired with one live cobalt accent and thre
 ### Primary
 - **Cobalt Accent** (`cobalt-accent` light / `cobalt-accent-dark` dark): Reads `var(--magpie-accent, #2563eb)` in Light mode and `var(--magpie-accent, #70a8ff)` in Dark mode. Used for the primary save button, focus rings (`:focus-visible` and input focus halos), active checkbox/control `accent-color`, inline brand mark stroke, and configured-scope indicator dots.
 - **Cobalt Hover & Ink** (`cobalt-hover`, `cobalt-ink`): Computed live via `color-mix(in oklab, var(--accent) 86%, #000000)` (light hover) / `86%` with `#ffffff` (dark hover) and `82%` with `#0b1630` (`cobalt-ink` in light; raw `--accent` in dark) so accent text on tinted surfaces maintains strong legibility.
-- **Cobalt Soft Fill** (`cobalt-soft`): Derived at `9%` accent over `--bg` in Light mode (`15%` in Dark mode) with a `34%` / `38%` accent-mixed border (`--accent-border`). Powers soft-accent secondary actions (confirm add, apply JSON, copy link), active scope shortcut pills, checked Agent tiles, filter count pills, and the inline brand mark backdrop.
+- **Cobalt Soft Fill** (`cobalt-soft`): Derived at `9%` accent over `--bg` in Light mode (`15%` in Dark mode) with a `34%` / `38%` accent-mixed border (`--accent-border`). Powers soft-accent secondary actions, checked Agent tiles, filter count pills, and the inline brand mark backdrop.
 - **On-Accent & Dark Switch Track** (`on-accent-light`, `on-accent-dark`, `switch-cobalt-dark`): Light primary labels sit in pure white; dark primary labels switch to deep navy (`#0c1729`) on the brighter `#70a8ff` fill. The checked switch track falls back to `#3b82f6` in Dark mode so the white toggle thumb retains crisp contrast.
 
 ### Semantic Status
-- **Live Emerald** (`live-emerald` light / `live-emerald-dark` dark / `live-emerald-soft` fill): Signals active rule injection (`规则生效中`), custom-configured scope badges and shortcut dots, and live Magpie bridge connection dots. The soft fill mixes `#16a34a` at `10%` in Light (`#22c55e` at `14%` in Dark) over `--bg`.
+- **Live Emerald** (`live-emerald` light / `live-emerald-dark` dark / `live-emerald-soft` fill): Signals configured channel/model options, enabled Agent candidates, and live Magpie bridge connection dots. The soft fill mixes `#16a34a` at `10%` in Light (`#22c55e` at `14%` in Dark) over `--bg`.
 - **Warning Amber** (`warning-amber` light / `warning-amber-dark` dark / `warning-amber-soft` fill): Signals unsaved drafts (`未保存` tab pill and footer dirty status), disabled/off injection states (`当前范围不注入`, global pause banner), legacy field cleanup notices, and the local preview badge. Soft fill mixes `#d97706` at `11%` (Light) / `#f59e0b` at `14%` (Dark).
-- **Danger Carmine** (`danger-carmine` light / `danger-carmine-hover` light hover / `danger-carmine-dark` dark / `danger-carmine-soft` fill): Reserved strictly for destructive confirmations (`移除`, solid danger modal confirm button), save/connection error banners, invalid JSON states, and stopped scope shortcut dots. Dark destructive button text shifts to `#260c0c` (`--on-danger`).
+- **Danger Carmine** (`danger-carmine` light / `danger-carmine-hover` light hover / `danger-carmine-dark` dark / `danger-carmine-soft` fill): Reserved strictly for destructive confirmations, save/connection error banners, and invalid JSON states. Dark destructive button text shifts to `#260c0c` (`--on-danger`).
 
 ### Neutral
 - **Host Canvas** (`canvas-light` / `canvas-dark`): Reads `var(--magpie-bg)` edge-to-edge across `html`, `body`, `.app-shell`, sticky topbars, active tab pills, and editor writing fields.
@@ -299,12 +278,12 @@ A cool-neutral host-inherited canvas paired with one live cobalt accent and thre
 
 The page occupies a single centered `920px` max-width column (`min-height: 100dvh`) resting directly on `--bg` with no outer card shell or left sidebar tree. Two sticky bands anchor the top: `.topbar` (`min-height: 64px` desktop, `56px` mobile, `z-index: 6`) and `.page-nav` (`z-index: 5`, positioned at `top: var(--topbar-height, 64px)`). A `ResizeObserver` measures both sticky bands and writes `--topbar-height` and `--sticky-height` to `:root`, driving `scroll-padding-block-start: calc(var(--sticky-height, 114px) + 14px)` so keyboard jumps and focus targets are never occluded—even when an inline `#saveError` alert expands the topbar height.
 
-Inside `.page-content`, vertical rhythm follows a clear cadence: `20px` top padding (`8px` mobile), `22px` below the shared Scope Control Card (`10px` mobile), `12px` between the active scope heading and the docked Prompt Workbench, `24px` above the grouped Injection Settings block (`20px` mobile), `16px` above the Advanced Agent Disclosure (`12px` before Project References), and `28px` before the anchored connection/save footer. Horizontal page gutters step responsively across four breakpoints: `32px` desktop (`>850px`), `20px` tablet (`≤850px`), `14px` mobile (`≤600px`), and `10px` narrow (`≤380px`).
+Inside `.page-content`, the Scope Control Card includes the channel/model pickers and a directly visible Configured Channels list, followed by the Prompt Workbench with `22px` separation (`10px` mobile), one More Settings disclosure (`16px` margin), and the footer (`28px` margin). The configured list is a filtered view of existing rules, not a second scope tree: each row opens that channel default using the same draft-preserving scope action. Repeated all-scope pills, visible scope headings, and live-state badges remain removed. More Settings groups injection behavior, Agent filtering, remove-rule action, and references. Horizontal gutters remain `32px` desktop, `20px` tablet, `14px` mobile, and `10px` at `≤380px`.
 
 Responsive adaptation prioritizes first-viewport prompt reachability and touch ergonomics:
 - **`≤850px` (Tablet):** Gutters narrow to `20px`; `<kbd>⌘S</kbd>` shortcut chips hide inside header buttons.
-- **`≤720px` (Compact Nav):** The secondary `.nav-effective` pill hides and `.page-tabs` stretches to `100%` width with equal `flex: 1 1 0` segments.
-- **`≤600px` (Mobile):** `.preview-badge`, `.scope-shortcuts`, and `.preset-row .info-button` hide to keep `#prompt` above the fold; `.spec-meta-bar` stacks Policy and Tool Preset into single-column grids; all text inputs, selects, and textareas bump to `16px`; interactive buttons, tabs, selects, switches, and links enforce `44px` minimum height (also enforced under `@media (pointer: coarse)`); `.prompt-dialog` becomes edge-to-edge and tracks `window.visualViewport` (`--editor-height`, `--editor-top`) with safe-area insets.
+- **`≤720px` (Compact Nav):** `.page-tabs` stretches to `100%` width with equal `flex: 1 1 0` segments.
+- **`≤600px` (Mobile):** The preview badge hides; rule selection and preset action stack. Configured channels become one column; two short entries keep the initial prompt within `560px`. Long lists scroll within `176px` rather than indefinitely displacing the editor. Inputs and textareas stay `16px`, touch controls at least `44px`, and the fullscreen editor follows `window.visualViewport` with safe-area insets.
 - **`≤380px` (Narrow):** `.brand-mark` hides and gutters tighten to `10px`.
 
 ### Named Rules
@@ -354,7 +333,6 @@ Tactile native buttons (`min-height: 36px` desktop, `44px` mobile/coarse pointer
 ### Navigation & Segmented Controls
 Flat, tactile pill-in-tray navigation that keeps view switching anchored directly under the sticky topbar:
 - **Segmented Page Tabs (`.page-tabs` / `.page-tab`):** `3px`-padded `--surface` tray (`8px` radius, `1px` `--line`) holding `配置`, `预览`, and `JSON` buttons (`31px` desktop / `44px` mobile, `6px` radius). Selected tab lifts onto `--bg` with `--line` border, `600` weight, and `--shadow-sm`. An inline amber `.dirty-mark` pill (`未保存`) sits inside the Configuration tab whenever draft state diverges from saved state.
-- **Scope Status Pill (`.nav-effective`):** Right-aligned `999px` pill in `.page-nav` pairing a `7px` status dot with live scope state (`active` emerald tint, `inherited` cobalt dot on neutral well, `off` amber tint).
 - **Position Segmented Control (`.segmented`):** Compact `29px`-tall two-option toggle (`追加在后` / `插入在前`) in a `--soft` tray (`8px` radius), mirroring the active white pill elevation of page tabs.
 
 ### Inputs, Selects & Toggles
@@ -365,15 +343,20 @@ Clean, native form elements with custom inline vector affordances and unmistakab
 
 ### Chips & Badges
 Compact status signifiers that avoid visual bloat:
-- **Scope Shortcut Pills (`.scope-button`):** `30px` full-pill shortcuts listed inside the Scope Control Card once channels are configured. A `6px` leading dot encodes scope state (`custom` emerald, `configured` cobalt, `off` carmine, default neutral). Active scope switches to `--accent-soft`, `--accent-border`, `--accent-ink`, `600` weight.
-- **Scope Badge (`.scope-badge`) & Counter Pill (`.counter-pill`):** `999px` pills (`11.5px / 600`) for scope tier (`全局` / `渠道` / `模型`) tinted by active/off mode; tabular monospace counter pills (`5px` radius, `11.5px`, `--surface` fill) in prompt headers.
+- **Preview Source (`.scope-badge`) & Counter Pill (`.counter-pill`):** A compact pill identifies the rule source in Preview; tabular counters remain in prompt headers. No scope-tier pill repeats the selected channel/model in Configuration.
 
 ### Cards & Containers
 Grouped tonal containers built from `--surface` wells and `1px` `--line` hairlines:
-- **Scope Control Card (`.scope-panel`):** `10px` radius, `15px 16px` padding, responsive auto-fit grid (`minmax(min(100%, 240px), 1fr)`) hosting Channel and Model selects, add/refresh icon buttons, shortcut pills, and collapsible inline add drawers (`.inline-panel`).
-- **Docked Prompt Workbench (`.workbench`):** Signature composite module joining `.spec-meta-bar` (Policy + Tool Preset compact selects), optional collapsible `.preset-source` provenance ribbon (verbatim source badge + monospace 7-char commit chip), and `.prompt-shell` (`系统提示词` label, tabular character counter, `44px` fullscreen trigger, and `field-sizing: content` progressive textarea `210px–440px` tall). Focus anywhere inside `.prompt-shell` elevates the shell border to `--accent` with a `3px` focus halo.
-- **Grouped Injection Settings (`.rule-list`):** `10px`-rounded `--surface` card stacking `.behavior-row` (Override switch) and `.position-row` (Append/Prepend segmented control) separated by `1px` `--line-subtle`.
-- **Framed Disclosure Cards (`.disclosure-card`):** Native `<details>` cards (`10px` radius, `--surface` summary with rotating `15px` right chevron, `--bg` expanded body) housing the `44px`-tall Agent checkbox tiles (`.agent-choice`) and third-party Project References list.
+- **Scope Control Card (`.scope-panel`):** `10px` radius, `15px 16px` padding, responsive auto-fit channel/model controls and add drawers. Below a subtle divider, “已配置渠道” lists only channels with known local configuration fields or configured child model rules. Empty inherited and extension-only entries are excluded; disabled rules are retained. Flat native buttons use two desktop columns, one mobile column, at least `52px` height, wrapping names and a `176px` scroll cap. Text gives local mode/model count and an unsaved marker; current channel uses `aria-current`, accent tint and a check icon. Inset focus outline avoids clipping; updates preserve focus and internal scroll. Clicking a channel resets to channel-default scope, retains Preview, guards unapplied JSON and never writes configuration.
+- **Docked Prompt Workbench (`.workbench`):** Compact rule selector plus optional “从工具预设开始…” action, provenance ribbon, and prompt canvas. Inherited prompt content stays read-only with final-source text, Edit Source and Customize actions, and an available read-only fullscreen viewer. The existing host theme, soft wrapping, focus treatment, and 44px fullscreen trigger remain.
+- **Injection Settings (`.rule-list`):** Flat rows inside More Settings, separated by a subtle line. The position row appears only when Override is enabled; toggling it never clears the saved position. The switch decoration does not intercept pointer events.
+- **More Settings (`#advanced`):** One native disclosure with the resolved injection behavior and Agent count in its summary. Its disabled fieldset follows inherited/off scope state, while rule removal and nested project references remain reachable. Project References uses a flat divider instead of another framed card. All Agent choices retain `44px` touch targets.
+
+### Request outcome and save boundary
+- Preview shows the actual system prompt after applying the shared injection code to the example request. The status names Added, Appended, or Skipped with a reason, and labels unsaved drafts. Rule content is separate; field-level provenance never conflates a model Agent override with the prompt source.
+- With override off, the summary explicitly says “仅在请求无系统提示词时添加”; the switch has a short always-visible explanation, usable without hover.
+- Save always commits the whole draft. The primary label includes the number of changed scopes; a separate review action opens a native dialog with per-scope saved/draft comparison and explicit undo confirmation. Unapplied JSON is identified and only inspected; invalid JSON blocks save. Restoring parent scope fields retains child model drafts.
+- Presets are an optional native dialog: searchable tool list, then at most two content types with purpose, source and excerpt. Only Fill changes the current scope; replacement confirmation, variable caveats, immutable verbatim assets and editing freedom remain.
 - **Notices & Alerts (`.save-error`, `.notice`, `.policy-notice`, `.legacy-notice`):** `8px`-rounded semantic soft banners (`danger-soft` or `warning-soft`) with inline alert icon, message, and bordered recovery button (`重试保存`, `重新连接`, `前往全局`).
 
 ### Overlays & Feedback

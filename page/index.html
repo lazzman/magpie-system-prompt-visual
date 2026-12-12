@@ -24,8 +24,9 @@
       </div>
       <div class="header-actions">
         <button id="reload" class="quiet" type="button">重新加载</button>
-        <button id="save" class="primary" type="button" disabled>保存更改 <kbd>⌘S</kbd></button>
+        <button id="save" class="primary" type="button" disabled>保存全部更改 <kbd>⌘S</kbd></button>
       </div>
+      <button id="reviewChanges" class="quiet pending-scopes" type="button" hidden>待保存范围</button>
       <div id="saveError" class="save-error" role="alert" hidden>
         <svg class="alert-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4.5m0 2.6v.4"/></svg>
         <span id="saveErrorMessage"></span>
@@ -44,10 +45,6 @@
             <button id="configTab" class="page-tab" type="button" role="tab" aria-selected="true" aria-controls="visualView">配置<span id="settingsDirtyMark" class="dirty-mark" hidden>未保存</span></button>
             <button id="previewTab" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="previewView" tabindex="-1">预览</button>
             <button id="jsonToggle" class="page-tab" type="button" role="tab" aria-selected="false" aria-controls="jsonView" tabindex="-1">JSON</button>
-          </div>
-          <div id="navEffective" class="nav-effective" data-state="active" aria-hidden="true">
-            <span class="nav-effective-dot"></span>
-            <span id="navEffectiveLabel">生效中</span>
           </div>
         </div>
         <div class="page-content">
@@ -84,7 +81,10 @@
                 <p id="modelCatalogStatus" class="model-catalog-status" role="status" hidden></p>
               </div>
             </div>
-            <div id="scopeList" class="scope-shortcuts" role="group" aria-label="已配置范围" hidden></div>
+            <div id="configuredChannels" class="configured-channels" hidden>
+              <h2 id="configuredChannelsHeading">已配置渠道<span id="configuredChannelsCount"></span></h2>
+              <ul id="configuredChannelList" class="configured-channel-list" role="list" aria-labelledby="configuredChannelsHeading"></ul>
+            </div>
             <div id="addChannelPanel" class="inline-panel" hidden>
               <label for="channelId">渠道 ID</label>
               <input id="channelId" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 openai">
@@ -107,14 +107,7 @@
           </section>
 
           <section id="visualView" class="spec-sheet" role="tabpanel" aria-labelledby="configTab">
-            <div class="editor-heading">
-              <div class="editor-heading-main">
-                <h2 id="scopeTitle" tabindex="-1">全局默认</h2>
-                <span id="scopeBadge" class="scope-badge">全局</span>
-                <span id="inheritSource" class="inherit-source"></span>
-              </div>
-              <button id="removeScope" class="text-danger" type="button" hidden>移除</button>
-            </div>
+            <h2 id="scopeTitle" class="sr-only" tabindex="-1">全局默认</h2>
 
             <div id="globalPauseStatus" class="policy-notice" hidden>
               <svg class="alert-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M8.2 7.5v5m3.6-5v5"/></svg>
@@ -127,26 +120,19 @@
             <div class="workbench">
               <div class="spec-meta-bar">
                 <div class="policy-bar">
-                  <label for="scopeMode" id="scopeModeLabel">当前范围</label>
+                  <label for="scopeMode" id="scopeModeLabel" class="sr-only">提示词规则</label>
                   <span class="select-wrap select-compact">
                     <select id="scopeMode" disabled>
-                      <option value="custom">独立配置</option>
-                      <option value="inherit">继承上级</option>
-                      <option value="off">不注入</option>
+                      <option value="custom">单独设置提示词</option>
+                      <option value="inherit">使用全局提示词</option>
+                      <option value="off">不添加提示词</option>
                     </select>
                     <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
                   </span>
                 </div>
-                <div class="preset-row">
-                  <label for="promptPreset">工具预设</label>
-                  <span class="select-wrap select-compact">
-                    <select id="promptPreset" aria-describedby="presetHelp" disabled><option value="">选择工具预设…</option></select>
-                    <svg class="select-chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 6.25 3.5 3.5 3.5-3.5"/></svg>
-                  </span>
-                  <button class="info-button" type="button" aria-label="分为精简身份标识与完整系统提示词原文两组；只填入当前范围草稿，不自动保存" title="分为精简身份标识（可直接注入）与完整系统提示词原文两组；完整源码模板中的变量不自动渲染。只填入当前范围草稿，不改变注入选项，也不自动保存。"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg></button>
-                  <span id="presetHelp" class="sr-only">分为精简身份标识（可直接注入）与完整系统提示词原文两组，不等同于完整运行时。已有内容先确认替换；继承范围只建立独立提示词，其他选项不变。Claude Code 来自社区收录仓库，不代表 Anthropic 官方发布。</span>
-                </div>
+                <button id="openPreset" class="quiet" type="button" disabled>从工具预设开始…</button>
               </div>
+              <div id="inheritanceInfo" class="inheritance-info" hidden><span id="promptOrigin"></span><div class="inline-actions"><button id="editOrigin" class="quiet" type="button">编辑来源</button><button id="customizeScope" class="accent-soft-btn" type="button">为当前范围单独设置</button></div></div>
 
               <details id="presetSource" class="preset-source" hidden>
                 <summary>
@@ -174,21 +160,27 @@
                     <textarea id="prompt" rows="10" spellcheck="false" placeholder="在这里写下希望模型遵循的系统提示词…" aria-label="系统提示词"></textarea>
                   </div>
                 </div>
+              </fieldset>
+            </div>
 
+            <details id="advanced" class="disclosure-card">
+              <summary><span>更多设置</span><span id="behaviorSummary" class="settings-summary"></span><span id="filterCount"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></summary>
+              <fieldset id="advancedFields" disabled>
+                <legend class="sr-only">当前范围的注入方式与 Agent 筛选</legend>
                 <section class="behavior-section" aria-labelledby="behaviorHeading">
                   <h3 id="behaviorHeading">注入方式</h3>
                   <div class="rule-list">
                     <div class="behavior-row">
                       <div class="behavior-label-group">
-                        <label for="override">请求已有提示词时仍然注入</label>
-                        <button class="info-button" type="button" aria-label="override 为 true 时拼接提示词，不会删除原提示词" title="对应原版 override。启用后拼接提示词，不会删除原提示词。"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg></button>
+                        <label for="override">与请求原有提示词拼接</label>
                       </div>
                       <label class="switch">
-                        <input id="override" type="checkbox" role="switch" aria-label="请求已有提示词时仍然注入">
+                        <input id="override" type="checkbox" role="switch" aria-label="与请求原有提示词拼接">
                         <span aria-hidden="true"></span>
                       </label>
                     </div>
-                    <div class="position-row">
+                    <p id="injectionHelp" class="setting-help">关闭时，仅在请求没有系统提示词时添加；开启后，保留原文并拼接。</p>
+                    <div id="positionRow" class="position-row">
                       <span id="positionLabel">拼接位置</span>
                       <div class="segmented" role="group" aria-labelledby="positionLabel">
                         <button id="append" type="button" aria-pressed="true">追加在后</button>
@@ -198,8 +190,6 @@
                   </div>
                 </section>
 
-                <details id="advanced" class="disclosure-card">
-                  <summary>高级筛选<span id="filterCount"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></summary>
                   <fieldset id="agents" class="agent-filter">
                     <legend class="sr-only">Agent</legend>
                     <div class="agent-header">
@@ -228,9 +218,8 @@
                     </div>
                     <p id="agentEmpty" class="agent-empty" hidden>当前未检测到 Magpie 已开启的 Agent，可点 + 手动添加或在 JSON 中配置。</p>
                   </fieldset>
-                </details>
               </fieldset>
-            </div>
+              <div id="scopeActions" class="scope-actions" hidden><button id="removeScope" class="text-danger" type="button" hidden>移除当前规则</button></div>
 
             <details id="promptReferences" class="prompt-references disclosure-card">
               <summary>提示词项目参考<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></summary>
@@ -239,15 +228,19 @@
                 <ul id="referenceList" role="list"></ul>
               </div>
             </details>
+            </details>
           </section>
 
           <section id="previewView" class="spec-sheet" role="tabpanel" aria-labelledby="previewTab" hidden>
             <section class="result-section" aria-labelledby="resultHeading">
               <div class="result-title">
-                <h3 id="resultHeading">生效预览</h3>
+                <h3 id="resultHeading">本次请求结果</h3>
                 <span id="effectiveSource" class="scope-badge">全局默认</span>
               </div>
+              <p id="previewDecision" class="preview-decision" role="status"></p>
+              <button id="previewSettings" class="quiet" type="button" hidden>调整拼接设置</button>
               <div id="effectivePrompt" class="effective-prompt">尚未配置提示词</div>
+              <details class="rule-content"><summary>当前规则内容</summary><div id="previewRule" class="effective-prompt"></div><p id="previewOrigins" class="setting-help"></p></details>
               <div class="preview-controls">
                 <label for="previewProtocol" class="sr-only">预览协议</label>
                 <span class="select-wrap select-compact">
@@ -283,7 +276,7 @@
             </div>
             <div class="compatibility-note">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 9v5m0-8v.3"/></svg>
-              <p>应用只更新草稿，点击“保存更改”后生效。模型作用范围由顶部渠道／模型选择决定。</p>
+              <p>应用只更新草稿；“保存全部更改”提交所有待保存范围。模型作用范围由顶部渠道／模型选择决定。</p>
             </div>
           </section>
 
@@ -321,8 +314,20 @@
     <div class="prompt-dialog-footer">
       <p id="promptDialogStatus" role="status"></p>
       <button id="closePromptDialog" class="secondary-btn" type="button">返回配置</button>
-      <button id="savePromptDialog" class="primary" type="button" disabled>保存更改</button>
+      <button id="reviewPromptChanges" class="quiet" type="button" hidden>待保存范围</button>
+      <button id="savePromptDialog" class="primary" type="button" disabled>保存全部更改</button>
     </div>
+  </dialog>
+
+  <dialog id="changesDialog" class="changes-dialog" aria-labelledby="changesTitle">
+    <h2 id="changesTitle">待保存的全部更改</h2><p id="changesNote"></p><div id="changeList"></div><div class="dialog-actions"><button id="closeChanges" class="secondary-btn" type="button">返回</button></div>
+  </dialog>
+
+  <dialog id="presetDialog" class="preset-dialog" aria-labelledby="presetDialogTitle">
+    <h2 id="presetDialogTitle">从工具预设开始</h2>
+    <div id="presetToolStep"><label for="presetSearch">查找工具</label><input id="presetSearch" type="search" autocomplete="off" placeholder="工具名称，如 Claude Code、Codex" autofocus><div id="presetTools" class="preset-tools"></div><p id="presetEmpty" hidden>没有匹配的工具</p></div>
+    <div id="presetTypeStep" hidden><button id="choosePresetTool" class="quiet" type="button">重新选择工具</button><h3 id="presetToolName"></h3><label for="promptPreset">提示词类型</label><select id="promptPreset" aria-describedby="presetHelp"><option value="">请选择类型</option></select><p id="presetHelp" class="setting-help"></p><p id="presetCandidateNote" class="setting-help"></p><pre id="presetExcerpt"></pre></div>
+    <div class="dialog-actions"><button id="closePreset" class="secondary-btn" type="button">取消</button><button id="fillPreset" class="accent-soft-btn" type="button" hidden>填入当前范围</button></div>
   </dialog>
 
   <dialog id="copyDialog" class="copy-dialog" aria-labelledby="copyDialogTitle" aria-describedby="copyDialogHelp">
